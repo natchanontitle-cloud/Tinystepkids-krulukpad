@@ -1,0 +1,202 @@
+# ข้อตกลงกลาง Tiny Step Kids (CONTRACT.md)
+
+เวอร์ชัน 1.2 · 13 ธ.ค. 2026
+ที่เก็บ: ไฟล์ `CONTRACT.md` ที่โฟลเดอร์บนสุดของ repo `natchanontitle-cloud/Tinystepkids-krulukpad`
+
+ไฟล์นี้เป็นตัวจริงเพียงชุดเดียว ทุกโปรเจกต์ต้องทำตามไฟล์นี้ ได้แก่ เว็บหลัก แบบประเมิน INNR16 และแอปใบงานกับของเล่น
+
+---
+
+## 1. กติกาการแก้ไข
+
+1. ถ้าจะเปลี่ยนอะไรที่หลายโปรเจกต์ใช้ร่วมกัน ให้แก้ไฟล์นี้ก่อนเสมอ แล้วเพิ่มเลขเวอร์ชันและบันทึกไว้ในหัวข้อ 8
+2. จากนั้นค่อยไปแก้ทีละโปรเจกต์ตามที่ไฟล์นี้เขียน
+3. ถ้าโค้ดในโปรเจกต์ไหนไม่ตรงกับไฟล์นี้ ให้ถือไฟล์นี้เป็นหลัก แล้วแก้โค้ดให้ตรง
+4. รูปแบบรหัส เช่น TSK1 และ TSKD1 ห้ามแก้แบบที่ทำให้รหัสเก่าใช้ไม่ได้ ถ้าต้องเปลี่ยนรูปแบบ ให้ออกรหัสรุ่นใหม่ (เช่น TSKD2) และให้แอปรับได้ทั้งรุ่นเก่าและรุ่นใหม่
+
+## 2. หน้าเว็บและที่อยู่
+
+ทุกชิ้นอยู่ใต้โดเมนเดียวกัน `https://natchanontitle-cloud.github.io/` จึงส่งผลต่อกันเองผ่าน localStorage ได้ (ดูหัวข้อ 4) เว้นแต่แอปใบงานที่ยังไม่ได้ย้ายขึ้นมา
+
+| ชิ้น | repo | URL | สถานะ |
+|---|---|---|---|
+| เว็บหลัก (ประตูหน้า) | Tinystepkids-krulukpad | /Tinystepkids-krulukpad/ | ใช้งานอยู่ |
+| แบบประเมินพัฒนาการ | Tinysteptest | /Tinysteptest/ | ใช้งานอยู่ |
+| INNR16 | MBTI-TT | /MBTI-TT/ | ใช้งานอยู่ |
+| แอปใบงานและของเล่น | Tinystep-toy | /Tinystep-toy/ | ใช้งานอยู่ |
+
+- เว็บหลักเป็นหน้าแรกที่ทุกคนเห็นก่อน ใช้แนะนำสถาบัน มีเมนู "เครื่องมือฟรี" (`#tools`) ที่มีการ์ด 3 ใบ ได้แก่ 1 แบบประเมิน, 2 INNR16 และ 3 ใบงานและของเล่น
+- แถบบนของเว็บหลักมีปุ่ม "เข้าสู่ระบบ" ลิงก์ไป `<แอปใบงาน>#login` และปุ่ม "สมัครสมาชิก" ลิงก์ไป `<แอปใบงาน>#signup`
+- หน้าแรกของแอปใบงานเป็นหน้าเว็บที่ดูได้โดยไม่ต้องสมัคร มีเกมฝึกทักษะ ชุดตัวอย่าง ของเล่น และสิ่งที่สมาชิกได้ ปุ่ม "ดูชุดใบงานทั้งหมด" เข้าดูแบบผู้เยี่ยมชมได้
+- ต้องสมัครเฉพาะตอนซื้อชุด เพิ่มโปรไฟล์ลูก หรือพิมพ์ใบงาน กล่องล็อกอินเป็นหน้าต่างลอย ถ้าเปิดด้วย `#login` หรือ `#signup` หน้าต่างนี้จะเปิดขึ้นเลย
+- แบบประเมินและ INNR16 ต้องมีค่าคงที่ `TSK_APP` ซึ่งเก็บ URL ของแอปใบงาน ถ้าค่านี้ว่าง ให้แสดงแค่รหัส
+
+## 3. รูปแบบรหัส
+
+รหัสทุกแบบมีแค่คะแนน ไม่มีชื่อเด็ก อีเมล หรือวันเกิด
+
+### 3.1 TSKD1: รหัสทักษะจากแบบประเมิน
+
+```
+TSKD1.<ที่มา>.<FM>-<EF>-<LG>-<LN>-<CR>-<SE>
+```
+
+- คะแนนแต่ละช่องเป็นจำนวนเต็ม 0–100 ยิ่งมากยิ่งดี ช่องที่ไม่ได้วัดให้ใส่ `x`
+- ที่มาใช้ได้: `dspm` `asq3` `muef` `brief2` `sdq`
+- ตัวอย่าง: `TSKD1.asq3.70-x-60-55-x-80`
+- Regex: `/TSKD1\.([a-z0-9]{2,8})\.((?:\d{1,3}|x)(?:-(?:\d{1,3}|x)){5})/i`
+
+ตารางแปลงคะแนนแต่ละด้านเป็นแกน (ทุกค่าคิดเป็นสัดส่วน 0–1 ก่อนคูณ 100)
+
+| ที่มา | FM | EF | LG | LN | CR | SE |
+|---|---|---|---|---|---|---|
+| dspm | กล้ามเนื้อเล็ก | x | x | ค่าเฉลี่ยของเข้าใจภาษากับการพูด | x | สังคม |
+| asq3 | กล้ามเนื้อเล็ก | x | แก้ปัญหา | สื่อสาร | x | สังคม |
+| muef / brief2 | x | 1 − ค่าเฉลี่ยความกังวลของ 5 ด้าน | x | x | x | x |
+| sdq | x | x | x | x | x | ค่าเฉลี่ยของ (พฤติกรรมบวก) กับ (1 − ด้านเพื่อน) |
+
+ความหมายของแกน: FM กล้ามเนื้อมัดเล็ก, EF การคิดเชิงบริหาร, LG ตรรกะและคณิต, LN ภาษา, CR ความคิดสร้างสรรค์, SE อารมณ์และสังคม
+(ความหมายของ LG และ LN ยังรอ Nat ยืนยัน)
+
+### 3.2 TSK1: รหัสสไตล์การเล่นจาก INNR16 โหมดลูก
+
+```
+TSK1.<ช่วงอายุ>.<act>-<ada>-<emo>-<sen>-<soc>-<per>
+```
+
+- ช่วงอายุ: a 0–2, b 3–5, c 6–9, d 10–12, e 13–15, f 16–18
+- คะแนนแต่ละด้าน 0–100 ด้านที่ไม่มีให้ใส่ `x` (ช่วง a ไม่มี `per`)
+- ตัวอย่าง: `TSK1.b.78-35-70-30-25-38`
+- Regex: `/TSK1\.([a-f])\.((?:\d{1,3}|x)(?:-(?:\d{1,3}|x)){5})/i`
+- รหัสนี้บอกนิสัยพื้นฐาน ไม่ได้บอกทักษะ ห้ามเอาไปแทนเรดาร์ทักษะ ให้ใช้ปรับน้ำหนักการแนะนำของเล่นและขนาดชุดใบงานเท่านั้น
+
+### 3.3 รหัสสมาชิกและรหัสลูก
+
+- รหัสสมาชิก: `TSK-` ตามด้วยตัวเลข 6 หลัก ได้มาจากแฮชของอีเมล
+- รหัสลูก: `<รหัสสมาชิก>-C<ลำดับ>` เช่น `TSK-000123-C1`
+- ลายน้ำบนใบงานใช้รหัสสมาชิก ไม่ใช้ชื่อ
+
+## 4. การส่งต่อผลระหว่างหน้า
+
+มี 3 ทาง ทุกหน้าต้องรองรับครบ
+
+1. **คัดลอกและวาง:** หน้าผลแสดงรหัสในช่องที่กดแล้วคัดลอกได้ ส่วนแอปใบงานมีช่องให้วางรหัส ซึ่งรับได้ทั้ง TSK1 และ TSKD1
+2. **ลิงก์:** `<TSK_APP>#dev=<TSKD1…>` และ `<TSK_APP>#innr=<TSK1…>`
+3. **localStorage ชื่อ `tsk-hub`:** ใช้ได้เฉพาะเมื่อทุกหน้าอยู่โดเมนเดียวกัน
+
+```json
+{
+  "v": 1,
+  "dev":    { "<ที่มา>": { "code": "TSKD1…", "at": 1797136027080 } },
+  "temper": { "code": "TSK1…", "at": 1797135967908 }
+}
+```
+
+- ผู้เขียน: แบบประเมินเขียน `dev[ที่มา]` ส่วน INNR16 เขียน `temper` ให้อ่านค่าเดิมก่อน แล้วรวมค่าใหม่เข้าไป ห้ามเขียนทับทั้งก้อน
+- ผู้อ่าน: แอปใบงานอ่านค่าตอนเปิดหน้า แล้วนำมาใช้เฉพาะรายการที่ `at` ใหม่กว่าครั้งล่าสุดที่เคยอ่าน
+- ห้ามเก็บข้อมูลอื่นนอกจากนี้ใน `tsk-hub`
+
+## 5. Google Sheet กลาง
+
+ใช้ชีตเดียว และ Apps Script web app ตัวเดียว ส่งข้อมูลแบบ `POST` ด้วย body JSON และ `Content-Type: text/plain`
+
+| แท็บ | คอลัมน์ | ใครเขียน |
+|---|---|---|
+| members | date, member, email (แฮช SHA-256 โดยค่าเริ่มต้น), signup_at | แอปใบงาน |
+| children | date, member, child_ref, nickname*, birth_month*, consent_at, event, code, scores | แอปใบงาน |
+| sent | date, member, child_ref, set_id, level, seed, pages, price | แอปใบงาน |
+| images | date, provider, model, theme, name, prompt, file_id, status | Apps Script (คลังรูป AI) |
+| orders | date, member, child_ref, items (`set:<id>` หรือ `toy:<sku>` คั่นด้วย `\|`), total | แอปใบงาน (ตอนกดคัดลอกข้อความสั่งซื้อ) |
+
+\* แอดมินปิดการเก็บได้
+
+ค่า `event` ในแท็บ children ใช้ได้ 4 แบบ
+- `free_check` คู่กับ `scores` (1–5 คั่นด้วย `|`)
+- `innr16_temperament` คู่กับ `code`
+- `dev_check_<ที่มา>` คู่กับ `code`
+- ว่าง ใช้กับแถวโปรไฟล์
+
+ความลับ:
+- `SECRET` ใช้กับการบันทึกทั่วไป
+- `ADMIN_KEY` ใช้กับการสร้างรูป AI แยกจาก SECRET
+- คีย์ API ทั้งหมดเก็บใน Script Properties เท่านั้น ห้ามอยู่ในหน้าเว็บ
+
+ห้ามบันทึกรหัสผ่านลงชีตไม่ว่ากรณีไหน
+
+## 6. PDPA และข้อมูลเด็ก
+
+- เก็บข้อมูลเด็กให้น้อยที่สุด: ชื่อเล่น เดือนปีเกิด และวันที่ผู้ปกครองยินยอม ผู้ปกครองต้องลบข้อมูลได้
+- **ห้ามส่งออกจากหน้าแบบประเมินเด็ดขาด:** ผลคัดกรอง ADHD, ออทิสติก, Attachment, สุขภาพใจพ่อแม่ (PHQ-9/GAD-7 รวมถึงข้อเรื่องทำร้ายตัวเอง) และการทำงานของครอบครัว ผลเหล่านี้ห้ามอยู่ในรหัส ใน `tsk-hub` ในชีต หรือในลิงก์
+- สิ่งที่ส่งออกได้มีแค่รหัส TSKD1 และ TSK1
+- ถ้าผลน่าห่วง ให้พาผู้ปกครองไปปรึกษาทีม (LINE หรือ Messenger) ไม่ใช่พาไปหน้าร้านค้า
+- ของขวัญหรือของเล่นที่แนะนำต้องมีข้อความกำกับว่า "ไม่ใช่การวินิจฉัยหรือการรักษา"
+- เด็กจะไม่ได้รับไทป์ INNR16 ในงานของเด็กให้ใช้สัตว์ Tiny Step Kids เท่านั้น
+
+## 7. แบรนด์
+
+- โทนสีขาวกับฟ้าอ่อน ไล่สีหัวเว็บ `#AEE6F5 → #d4f0ff → #fef9ff` ปุ่มสีม่วง `#8B5CF6` ทรงแคปซูล การ์ดมุมโค้ง 24 ขอบสี `#e8f4fd`
+- ฟอนต์ Nunito และ Fredoka One และบังคับใช้โหมดสว่าง (light color-scheme)
+- หัวใบงานใช้โลโก้วงกลม Tiny Step Kids เต็มวง ไม่ตัดขอบ
+- โลโก้ Basic Skill ใช้ได้เฉพาะหน้าแอดมิน จนกว่าจะยืนยันสิทธิ์การใช้แบรนด์
+
+## 8. บันทึกการเปลี่ยนแปลง
+
+| เวอร์ชัน | วันที่ | เปลี่ยนอะไร |
+|---|---|---|
+| 1.0 | 2026-12-13 | ฉบับแรก |
+| 1.1 | 2026-12-13 | INNR16 ใช้ repo MBTI-TT และ URL /MBTI-TT/ |
+| 1.2 | 2026-12-13 | เว็บหลักเป็นหน้าแรก มีปุ่มเข้าสู่ระบบและสมัครสมาชิก แอปใบงานต้องสมัครก่อนใช้ |
+| 1.2 | 2026-12-13 | เพิ่มแท็บ orders ในชีต |
+| 1.3 | 2026-12-13 | แอปใบงานกลับมาให้ดูได้โดยไม่สมัคร สมัครเฉพาะตอนซื้อ เพิ่มโปรไฟล์ลูก หรือพิมพ์ |
+| 1.4 | 2026-12-13 | ขึ้นเว็บจริง แอปใบงานอยู่ที่ repo Tinystep-toy ใช้ Google Sheet เป็นหลังบ้าน |
+
+---
+
+## English summary
+
+This file is the single source of truth shared by four projects: the main website, the assessment, INNR16, and the worksheet/toy app. It lives at the root of `natchanontitle-cloud/Tinystepkids-krulukpad`. Pages: website /Tinystepkids-krulukpad/, assessment /Tinysteptest/, INNR16 /MBTI-TT/, worksheet app /Tinystep-toy/ (planned), all under natchanontitle-cloud.github.io.
+
+- **Change rule.** Update this file first, bump the version and add a changelog row. Then update each project to match. If code disagrees with this file, the file wins. Never change a code format in a way that breaks old codes; issue a new version (e.g. TSKD2) and accept both.
+- **Codes.** Codes never contain names, emails or birth dates.
+  - `TSKD1.<src>.<FM-EF-LG-LN-CR-SE>`: skills, 0–100, `x` = not measured. Sources are dspm, asq3, muef, brief2 and sdq, with the mapping table in 3.1.
+  - `TSK1.<band a–f>.<act-ada-emo-sen-soc-per>`: temperament, 0–100. It adjusts toy weights and set size only. Never use it as the skill radar.
+- **Entry.** The hub website is the first page. Its header has Log in and Sign up buttons that open `<app>#login` and `<app>#signup`. Guests can browse the app's landing page and sets. An account is needed only to buy, add a child profile, or print.
+- **Hand-off.** There are three paths:
+  - Copy and paste the code.
+  - Use the link hash `#dev=` or `#innr=`.
+  - Use the same-origin localStorage key `tsk-hub` (`{v, dev:{src:{code,at}}, temper:{code,at}}`). Writers merge, never overwrite. The reader applies only entries newer than the last one it read.
+- **Sheet.** One Google Sheet, written through one Apps Script web app.
+  - Tabs are members, children, sent and images, with the columns in section 5.
+  - Email is SHA-256 hashed by default. Passwords are never stored.
+  - API keys live in Script Properties only. `ADMIN_KEY` is separate from `SECRET`.
+- **PDPA.** Screening results never leave the assessment page: ADHD, autism, attachment, parent mental health (including the self-harm item) and family functioning. Only TSKD1 and TSK1 codes may leave it. Worrying results route to the team, not the shop. Gift suggestions carry a "not a diagnosis" note. Children never get INNR16 types.
+
+---
+
+## ข้อความสำหรับวางในคำสั่งของแต่ละโปรเจกต์ (Project instructions)
+
+**ทุกโปรเจกต์ (วางบรรทัดนี้ก่อน)**
+```
+ข้อตกลงกลางของ Tiny Step Kids อยู่ที่ https://raw.githubusercontent.com/natchanontitle-cloud/Tinystepkids-krulukpad/main/CONTRACT.md
+อ่านก่อนเริ่มงานทุกครั้ง ถ้างานนี้ต้องเปลี่ยนรหัส การส่งต่อ ชีต หรือกฎ PDPA ให้เสนอแก้ CONTRACT.md ก่อน แล้วค่อยแก้โค้ด ถ้าโค้ดขัดกับไฟล์นี้ ให้ถือไฟล์นี้เป็นหลัก
+```
+
+**เว็บหลัก**
+```
+หน้านี้เป็นประตูหน้า ต้องมีเมนู #tools ที่มีการ์ด 3 ใบ (แบบประเมิน, INNR16, ใบงานและของเล่น) ตามหัวข้อ 2 ของ CONTRACT.md และใช้แบรนด์ตามหัวข้อ 7
+```
+
+**แบบประเมิน (Tinysteptest)**
+```
+หน้าผลต้องสร้างรหัส TSKD1 ตามหัวข้อ 3.1 และเขียน tsk-hub.dev ตามหัวข้อ 4 ห้ามส่งผลคัดกรองออกนอกหน้า (หัวข้อ 6) และของขวัญที่แนะนำต้องมีข้อความว่าไม่ใช่การวินิจฉัย
+```
+
+**INNR16 (repo MBTI-TT)**
+```
+หน้าผลโหมดลูกต้องแสดงรหัส TSK1 ตามหัวข้อ 3.2 และเขียน tsk-hub.temper ตามหัวข้อ 4 เด็กจะไม่ได้รับไทป์ INNR16
+```
+
+**แอปใบงานและของเล่น**
+```
+รับรหัส TSK1 และ TSKD1 ได้ทั้ง 3 ทางตามหัวข้อ 4 และบันทึกลงชีตตามหัวข้อ 5 TSK1 ใช้ปรับน้ำหนักเท่านั้น ไม่ใช่เรดาร์ทักษะ
+```
