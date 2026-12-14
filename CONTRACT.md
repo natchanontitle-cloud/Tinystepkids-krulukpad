@@ -1,6 +1,6 @@
 # ข้อตกลงกลาง Tiny Step Kids (CONTRACT.md)
 
-เวอร์ชัน 1.5 · 13 ธ.ค. 2026
+เวอร์ชัน 1.6 · 14 ธ.ค. 2026
 ที่เก็บ: ไฟล์ `CONTRACT.md` ที่โฟลเดอร์บนสุดของ repo `natchanontitle-cloud/Tinystepkids-krulukpad`
 
 ไฟล์นี้เป็นตัวจริงเพียงชุดเดียว ทุกโปรเจกต์ต้องทำตามไฟล์นี้ ได้แก่ เว็บหลัก แบบประเมิน INNR16 และแอปใบงานกับของเล่น
@@ -26,6 +26,13 @@
 | แอปใบงานและของเล่น | Tinystep-toy | /Tinystep-toy/ | ใช้งานอยู่ |
 
 - เว็บหลักเป็นหน้าแรกที่ทุกคนเห็นก่อน ใช้แนะนำสถาบัน มีเมนู "เครื่องมือฟรี" (`#tools`) ที่มีการ์ด 3 ใบ ได้แก่ 1 แบบประเมิน, 2 INNR16 และ 3 ใบงานและของเล่น
+- เว็บหลักเป็นศูนย์กลางเดียวสำหรับลูกค้า (ตั้งแต่ v1.6): หน้าแรกมีปุ่มใหญ่ 4 ปุ่ม คือ ทดสอบฟรี, ดูสินค้า, ใบงานและเกม, ปรึกษาครู มีร้านค้า `#shop` ที่อ่านสินค้าจากไฟล์ `products.js` ในโฟลเดอร์บนสุดของ repo นี้
+- `products.js` คือรายการสินค้าตัวจริง (นำเข้าจาก PRODUCT SKU.xlsx) ช่องในแต่ละชิ้น: `sku` `name` `type` (book, boardgame, ziplock, worksheet) `name_th` `price` `age_min` `age_max` (ปี) `skills` (FM EF LG LN CR SE) `tags` (`allround`) `img` `hide` และมี `TSK_SHOP.order` เป็นลิงก์แชทของปุ่มสั่งซื้อ
+- หลังบ้านของทีมงานอยู่ที่ `/Tinystepkids-krulukpad/#admin` (ลิงก์ "สำหรับทีมงาน" ท้ายหน้า) ใช้ล็อกอินเดียวกับแอดมินแอปใบงาน และตั้งค่า sessionStorage `tsk-admin` ที่แอปใบงานอ่านร่วมกันได้ งานใบงานส่งต่อไปแอปใบงานด้วย `<แอปใบงาน>#adm=<create|library|members|settings|lab>` และแอปใบงานมีปุ่ม "หลังบ้านหลัก" กลับมา
+- สินค้าแต่ละชิ้นมีช่อง `sale` บอกวิธีขาย: `ship` ส่งของให้ (ค่าเริ่มต้น), `online` ลูกค้าพิมพ์เองได้หลังเข้าสู่ระบบ (บัญชีของแอปใบงาน) และแอดมินยืนยันการโอนแล้ว ตะกร้าที่มีของ online ต้องเข้าสู่ระบบก่อนสั่ง (ปุ่มไป `<แอปใบงาน>#login&back=hub` แล้วกลับมาที่ `#cart`) คำสั่งซื้อเก็บรหัสสมาชิกในคอลัมน์ `member`, `free` ใช้ฟรี (ลิงก์ไฟล์อยู่ในช่อง `file` ซึ่งทุกคนเห็น) ลิงก์ไฟล์ของ `online` ห้ามอยู่ใน `products.js` ให้เก็บในแท็บ `shop_files` ของชีตเท่านั้น
+- ตะกร้าและการสั่งซื้ออยู่ในเว็บหลัก ลูกค้ากรอกชื่อ เบอร์โทร ที่อยู่ (เมื่อมีของต้องส่ง) แนบสลิปได้ และต้องติ๊กยินยอม คำสั่งซื้อส่งไปที่ Apps Script ตัวเดิม (`TSK_SHOP.api`) action `order` แล้วบันทึกในแท็บ `shop_orders` (order_id, date, status, name, phone, contact, address, items JSON, total, note, slip, tracking, updated) สถานะคือ `new` รอตรวจโอน → `paid` → `shipped` หรือ `done` หรือ `cancel`
+- ลูกค้าเช็กสถานะด้วย action `myorder` (เลขคำสั่งซื้อ + เลขท้ายเบอร์ 4 ตัว) เห็นลิงก์ไฟล์ออนไลน์เมื่อสถานะเป็น paid ขึ้นไป แอดมินใช้ action `orders` `setorder` `setfile` ซึ่งต้องมี `ADMIN_KEY`
+- แก้สินค้าในหลังบ้านจะเก็บไว้ในเครื่องนั้นก่อน (localStorage `tsk-products-v1`) แล้วกด "ส่งขึ้นเว็บ" เพื่อได้ไฟล์ `products.js` ใหม่ไปแทนของเดิมใน repo
 - แถบบนของเว็บหลักมีปุ่ม "เข้าสู่ระบบ" ลิงก์ไป `<แอปใบงาน>#login` และปุ่ม "สมัครสมาชิก" ลิงก์ไป `<แอปใบงาน>#signup`
 - หน้าแรกของแอปใบงานเป็นหน้าเว็บที่ดูได้โดยไม่ต้องสมัคร มีเกมฝึกทักษะ ชุดตัวอย่าง ของเล่น และสิ่งที่สมาชิกได้ ปุ่ม "ดูชุดใบงานทั้งหมด" เข้าดูแบบผู้เยี่ยมชมได้
 - ต้องสมัครเฉพาะตอนซื้อชุด เพิ่มโปรไฟล์ลูก หรือพิมพ์ใบงาน กล่องล็อกอินเป็นหน้าต่างลอย ถ้าเปิดด้วย `#login` หรือ `#signup` หน้าต่างนี้จะเปิดขึ้นเลย
@@ -152,6 +159,7 @@ TSK1.<ช่วงอายุ>.<act>-<ada>-<emo>-<sen>-<soc>-<per>
 | 1.3 | 2026-12-13 | แอปใบงานกลับมาให้ดูได้โดยไม่สมัคร สมัครเฉพาะตอนซื้อ เพิ่มโปรไฟล์ลูก หรือพิมพ์ |
 | 1.4 | 2026-12-13 | ขึ้นเว็บจริง แอปใบงานอยู่ที่ repo Tinystep-toy ใช้ Google Sheet เป็นหลังบ้าน |
 | 1.5 | 2026-12-13 | เพิ่ม Coding & Thinking Lab (`/Tinystep-toy/#lab`) และแท็บ lab_progress ในชีต |
+| 1.6 | 2026-12-14 | เว็บหลักเป็นศูนย์กลาง: ร้านค้า `#shop` จาก `products.js` (102 SKU) และหลังบ้าน `#admin` ที่ลิงก์ไปแอปใบงานด้วย `#adm=` ตะกร้า สั่งซื้อพร้อมที่อยู่และสลิป แท็บชีต `shop_orders` และ `shop_files` วิธีขาย ship/online/free |
 
 ---
 
@@ -163,6 +171,7 @@ This file is the single source of truth shared by four projects: the main websit
 - **Codes.** Codes never contain names, emails or birth dates.
   - `TSKD1.<src>.<FM-EF-LG-LN-CR-SE>`: skills, 0–100, `x` = not measured. Sources are dspm, asq3, muef, brief2 and sdq, with the mapping table in 3.1.
   - `TSK1.<band a–f>.<act-ada-emo-sen-soc-per>`: temperament, 0–100. It adjusts toy weights and set size only. Never use it as the skill radar.
+- **Hub (v1.6).** The main site is the one place customers use: quick-start tiles, a shop at `#shop` read from `products.js` (repo root, 102 SKUs from PRODUCT SKU.xlsx), and a staff back office at `#admin` with the same admin login. It hands worksheet work to `<app>#adm=<create|library|members|settings|lab>` and shares the sessionStorage key `tsk-admin`. Product edits stay on the admin device (`tsk-products-v1`) until exported as a new `products.js`. Each product has `sale`: ship (default), online (unlocked after admin confirms payment; file links live only in Sheet tab `shop_files`) or free. Checkout posts action `order` to the same Apps Script, tab `shop_orders`, statuses new → paid → shipped/done/cancel; customers check with `myorder` (order id + last 4 phone digits); `orders`, `setorder`, `setfile` need `ADMIN_KEY`.
 - **Entry.** The hub website is the first page. Its header has Log in and Sign up buttons that open `<app>#login` and `<app>#signup`. Guests can browse the app's landing page and sets. An account is needed only to buy, add a child profile, or print.
 - **Hand-off.** There are three paths:
   - Copy and paste the code.
