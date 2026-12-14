@@ -26,6 +26,10 @@ var hash=function(s){var h=2166136261;for(var i=0;i<s.length;i++)h=Math.imul(h^s
 var load=function(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 var store=function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 var SS={get:function(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set:function(k,v){try{sessionStorage.setItem(k,v)}catch(e){}},del:function(k){try{sessionStorage.removeItem(k)}catch(e){}}};
+/* "Remember me on this device": localStorage tsk-keep {u:1 member, a:1 staff} restores the session flags in every tab (the worksheet app reads it too) */
+function keepGet(){try{return JSON.parse(localStorage.getItem('tsk-keep')||'{}')||{}}catch(e){return {}}}
+function keepSet(k,on){try{var o=keepGet();if(on)o[k]=1;else delete o[k];Object.keys(o).length?localStorage.setItem('tsk-keep',JSON.stringify(o)):localStorage.removeItem('tsk-keep')}catch(e){}}
+(function(){var k=keepGet();if(k.u&&!SS.get('tsk-user'))SS.set('tsk-user','1');if(k.a&&!SS.get('tsk-admin'))SS.set('tsk-admin','1')})();
 var baht=function(n){return '฿'+Number(n||0).toLocaleString()};
 
 /* ---------- data ---------- */
@@ -306,7 +310,7 @@ document.addEventListener('click',function(e){
   var ir=e.target.closest('[data-imgrm]');if(ir){setField(ir.dataset.imgrm,'img','');drawProducts();return}
   if(e.target.id==='boclose0'){e.preventDefault();closeBo();return}
   if(e.target.id==='boview'){closeBo();var s=$('#shop');if(s)s.scrollIntoView();return}
-  if(e.target.id==='boout'){SS.del('tsk-admin');SS.del('tsk-adminkey');closeBo();drawUserBtn();return}
+  if(e.target.id==='boout'){SS.del('tsk-admin');keepSet('a',false);SS.del('tsk-adminkey');closeBo();drawUserBtn();return}
   var os=e.target.closest('[data-ost]');if(os){bo.ost=os.dataset.ost;drawOrders();return}
   if(e.target.id==='boakeygo'){var v=$('#boakey').value.trim();if(v){SS.set('tsk-adminkey',v);bo.orders=null;bo.omsg='';loadOrders()}return}
   if(e.target.id==='boreload'){loadOrders();return}
@@ -374,10 +378,10 @@ function drawLogin(){var up=lg.mode==='up';
    '<div class="lg-seg"><button type="button" data-lgm="in" aria-pressed="'+!up+'">'+T('Sign in','เข้าสู่ระบบ')+'</button><button type="button" data-lgm="up" aria-pressed="'+up+'">'+T('Sign up','สมัครสมาชิก')+'</button></div>'+
    '<label>'+(up?T('Email','อีเมล'):T('Email (staff: Admin)','อีเมล (ทีมงานใส่ Admin)'))+'<input id="lgu" '+(up?'type="email"':'type="text"')+' autocomplete="username" required></label>'+
    '<label>'+T('Password','รหัสผ่าน')+'<input id="lgp" type="password" autocomplete="'+(up?'new-password':'current-password')+'" required>'+(up?'<small>'+T('At least 8 characters','อย่างน้อย 8 ตัวอักษร')+'</small>':'')+'</label>'+
-   '<p class="lg-err" id="lgerr" role="alert"></p><button class="lg-go" type="submit">'+(up?T('Create account','สมัครสมาชิก'):T('Sign in','เข้าสู่ระบบ'))+'</button>'+
+   '<label class="lg-keep"><input type="checkbox" id="lgkeep" checked> '+T('Remember me on this device','จำการเข้าสู่ระบบไว้ในเครื่องนี้')+'</label>'+'<p class="lg-err" id="lgerr" role="alert"></p><button class="lg-go" type="submit">'+(up?T('Create account','สมัครสมาชิก'):T('Sign in','เข้าสู่ระบบ'))+'</button>'+
    '<p class="lg-note">'+T('One account for the shop, free tests and worksheets.','บัญชีเดียวใช้ได้ทั้งร้านค้า แบบทดสอบ และ Worksheet')+'</p></form>';
   setTimeout(function(){var u=$('#lgu');if(u)u.focus()},30)}
-function afterLogin(isAdmin){closeLogin();drawUserBtn();
+function afterLogin(isAdmin){var kp=$('#lgkeep');keepSet(isAdmin?'a':'u',!!(kp&&kp.checked));closeLogin();drawUserBtn();
   if(lg.back==='app'){location.href=APP+(isAdmin?'#adm=create':'');return}
   if(lg.back==='cart'){openCo('cart');return}
   if(isAdmin)openBo();else toast(L('Signed in','เข้าสู่ระบบแล้ว'))}
@@ -406,7 +410,7 @@ document.addEventListener('click',function(e){
   if(t.closest('[data-login]')){e.preventDefault();if((member()||authed())&&t.closest('[data-login]').dataset.back==='app'){location.href=APP;return}openLogin(t.closest('[data-login]').dataset.login||'in',t.closest('[data-login]').dataset.back||'');return}
   var um=t.closest('[data-um]');if(um){var k=um.dataset.um;$('#umenu').remove();
     if(k==='bo')openBo();else if(k==='orders')openCo('mine');
-    else{var a=appState();a.uin=false;store('wsgen3-adm',a);SS.del('tsk-user');SS.del('tsk-admin');SS.del('tsk-adminkey');drawUserBtn();toast(L('Signed out','ออกจากระบบแล้ว'))}return}
+    else{var a=appState();a.uin=false;store('wsgen3-adm',a);keepSet('u',false);keepSet('a',false);SS.del('tsk-user');SS.del('tsk-admin');SS.del('tsk-adminkey');drawUserBtn();toast(L('Signed out','ออกจากระบบแล้ว'))}return}
   if($('#umenu')&&!t.closest('#umenu'))$('#umenu').remove();
   if(t.id==='lgx'||t.id==='lg'){closeLogin();return}
   var sm=t.closest('[data-lgm]');if(sm){lg.mode=sm.dataset.lgm;drawLogin();return}
