@@ -158,8 +158,8 @@ span[data-lang="th"]{display:none}
       <button class="lang-btn active" onclick="setLang('en')">EN</button>
       <button class="lang-btn" onclick="setLang('th')">TH</button>
     </div>
-    <a href="https://natchanontitle-cloud.github.io/Tinystep-toy/#login" class="nav-login"><span data-lang="en">Log in</span><span data-lang="th">เข้าสู่ระบบ</span></a>
-    <a href="https://natchanontitle-cloud.github.io/Tinystep-toy/#signup" class="nav-cta"><span data-lang="en">Sign up</span><span data-lang="th">สมัครสมาชิก</span></a>
+    
+    <button type="button" id="navuser" class="nav-cta"><span data-lang="en">Sign in</span><span data-lang="th">เข้าสู่ระบบ</span></button>
   </div>
 </nav>
 
@@ -252,7 +252,7 @@ span[data-lang="th"]{display:none}
         <span class="tool-go"><span data-lang="en">Open INNR16</span><span data-lang="th">เปิด INNR16</span></span>
       </a>
 
-      <a class="svc tool" href="https://natchanontitle-cloud.github.io/Tinystep-toy/#signup">
+      <a class="svc tool" href="https://natchanontitle-cloud.github.io/Tinystep-toy/" data-login="up" data-back="app">
         <div class="svc-icon" style="background:#f0fdf6">&#129513;</div>
         <div class="svc-title"><span data-lang="en">3. Worksheets and toys</span><span data-lang="th">3. Worksheet และของเล่น</span></div>
         <p class="svc-desc"><span data-lang="en">Paste your codes to get worksheet sets and toys matched to your child's skills.</span><span data-lang="th">วางรหัสจากข้อ 1 และ 2 เพื่อรับชุด Worksheet และของเล่นที่เหมาะกับลูก</span></p>
@@ -559,7 +559,7 @@ function setLang(l) {
 </script>
 <button id="cartbtn" hidden></button>
 <div id="co" hidden></div>
-<div id="bo" hidden></div>
+<div id="bo" hidden></div><div id="lg" hidden></div>
 <script src="products.js"></script>
 <script src="hub.js"></script>
 </body>
