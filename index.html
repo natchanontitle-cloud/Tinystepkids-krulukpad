@@ -72,6 +72,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(255,255,255,
 .tag-b{background:#dbeafe;color:#1d4ed8}
 .section-title{font-family:var(--fd);font-size:clamp(26px,5vw,38px);color:var(--brown);line-height:1.2;margin-bottom:10px}
 .section-title span{color:var(--purple)}
+.section-title span span{white-space:nowrap}p{text-wrap:pretty}.nw{white-space:nowrap}
 .section-sub{font-size:15px;color:#777;line-height:1.7;max-width:540px;margin:0 auto}
 
 /* ABOUT */
@@ -158,8 +159,8 @@ span[data-lang="th"]{display:none}
       <button class="lang-btn active" onclick="setLang('en')">EN</button>
       <button class="lang-btn" onclick="setLang('th')">TH</button>
     </div>
-    <a href="https://natchanontitle-cloud.github.io/Tinystep-toy/#login" class="nav-login"><span data-lang="en">Log in</span><span data-lang="th">เข้าสู่ระบบ</span></a>
-    <a href="https://natchanontitle-cloud.github.io/Tinystep-toy/#signup" class="nav-cta"><span data-lang="en">Sign up</span><span data-lang="th">สมัครสมาชิก</span></a>
+    
+    <button type="button" id="navuser" class="nav-cta"><span data-lang="en">Sign in</span><span data-lang="th">เข้าสู่ระบบ</span></button>
   </div>
 </nav>
 
@@ -252,7 +253,7 @@ span[data-lang="th"]{display:none}
         <span class="tool-go"><span data-lang="en">Open INNR16</span><span data-lang="th">เปิด INNR16</span></span>
       </a>
 
-      <a class="svc tool" href="https://natchanontitle-cloud.github.io/Tinystep-toy/#signup">
+      <a class="svc tool" href="https://natchanontitle-cloud.github.io/Tinystep-toy/" data-login="up" data-back="app">
         <div class="svc-icon" style="background:#f0fdf6">&#129513;</div>
         <div class="svc-title"><span data-lang="en">3. Worksheets and toys</span><span data-lang="th">3. Worksheet และของเล่น</span></div>
         <p class="svc-desc"><span data-lang="en">Paste your codes to get worksheet sets and toys matched to your child's skills.</span><span data-lang="th">วางรหัสจากข้อ 1 และ 2 เพื่อรับชุด Worksheet และของเล่นที่เหมาะกับลูก</span></p>
@@ -488,7 +489,7 @@ span[data-lang="th"]{display:none}
         <div class="step-body">
           <div class="step-title">
             <span data-lang="en">Progress Report (Weekly)</span>
-            <span data-lang="th">รับ Progress Report (รายสัปดาห์)</span>
+            <span data-lang="th">รับ Progress Report <span class="nw">(รายสัปดาห์)</span></span>
           </div>
           <p class="step-desc">
             <span data-lang="en">Parents receive a clear, visual report showing their child's development across all domains with trend charts and recommendations.</span>
@@ -546,7 +547,7 @@ span[data-lang="th"]{display:none}
 <footer>
   <p><strong>Tiny Steps Kids by Kru Lukpad</strong></p>
   <p>CDC Developmental Milestones 2026 (cdc.gov/act-early) &nbsp;·&nbsp; SDQ (sdqinfo.org) &nbsp;·&nbsp; WHO Child Development Standards</p>
-  <p style="margin-top:6px">© 2024 Tiny Steps Kids. All rights reserved. · <a class="foot-admin" href="#admin">สำหรับทีมงาน</a></p>
+  <p style="margin-top:6px">© 2024 Tiny Steps Kids. All rights reserved. · <a class="foot-admin nw" href="#admin">สำหรับทีมงาน</a></p>
 </footer>
 
 <script>
@@ -559,7 +560,7 @@ function setLang(l) {
 </script>
 <button id="cartbtn" hidden></button>
 <div id="co" hidden></div>
-<div id="bo" hidden></div>
+<div id="bo" hidden></div><div id="lg" hidden></div>
 <script src="products.js"></script>
 <script src="hub.js"></script>
 </body>
