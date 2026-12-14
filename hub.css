@@ -129,3 +129,6 @@
 .bo-help{color:#888;font-weight:700;font-size:13px;line-height:1.6}
 .bo-tbl select{border:1.5px solid #e8f4fd;border-radius:8px;padding:5px;font:700 12.5px var(--f);width:100%;margin-bottom:4px}
 @media(max-width:640px){.bo-ordg{grid-template-columns:1fr}}
+.co-login{background:#eff6ff;border:2px solid #dbeafe;border-radius:16px;padding:14px;margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.co-login p{font-size:13.5px;color:#1e3a8a;font-weight:700;line-height:1.6}
+.co-login a.co-go{text-align:center;text-decoration:none}
