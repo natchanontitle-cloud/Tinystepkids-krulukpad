@@ -180,7 +180,7 @@ document.addEventListener('change',function(e){
 
 /* language: keep the visitor's choice */
 var _set=window.setLang;
-window.setLang=function(l){if(_set)_set(l);store('tsk-lang',l);initShop();if(!$('#bo').hidden)drawBo();if(!$('#co').hidden)drawCo()};
+window.setLang=function(l){if(_set)_set(l);store('tsk-lang',l);try{var ap=appState();if(ap.lang!==l){ap.lang=l;store('wsgen3-adm',ap)}}catch(e){}initShop();if(!$('#bo').hidden)drawBo();if(!$('#co').hidden)drawCo()};
 
 /* ---------- back office ---------- */
 var bo={tab:'home',q:'',type:'all',todo:false,ost:'new',orders:null,files:{},omsg:''};

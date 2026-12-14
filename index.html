@@ -72,6 +72,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(255,255,255,
 .tag-b{background:#dbeafe;color:#1d4ed8}
 .section-title{font-family:var(--fd);font-size:clamp(26px,5vw,38px);color:var(--brown);line-height:1.2;margin-bottom:10px}
 .section-title span{color:var(--purple)}
+.section-title span span{white-space:nowrap}p{text-wrap:pretty}.nw{white-space:nowrap}
 .section-sub{font-size:15px;color:#777;line-height:1.7;max-width:540px;margin:0 auto}
 
 /* ABOUT */
@@ -488,7 +489,7 @@ span[data-lang="th"]{display:none}
         <div class="step-body">
           <div class="step-title">
             <span data-lang="en">Progress Report (Weekly)</span>
-            <span data-lang="th">รับ Progress Report (รายสัปดาห์)</span>
+            <span data-lang="th">รับ Progress Report <span class="nw">(รายสัปดาห์)</span></span>
           </div>
           <p class="step-desc">
             <span data-lang="en">Parents receive a clear, visual report showing their child's development across all domains with trend charts and recommendations.</span>
@@ -546,7 +547,7 @@ span[data-lang="th"]{display:none}
 <footer>
   <p><strong>Tiny Steps Kids by Kru Lukpad</strong></p>
   <p>CDC Developmental Milestones 2026 (cdc.gov/act-early) &nbsp;·&nbsp; SDQ (sdqinfo.org) &nbsp;·&nbsp; WHO Child Development Standards</p>
-  <p style="margin-top:6px">© 2024 Tiny Steps Kids. All rights reserved. · <a class="foot-admin" href="#admin">สำหรับทีมงาน</a></p>
+  <p style="margin-top:6px">© 2024 Tiny Steps Kids. All rights reserved. · <a class="foot-admin nw" href="#admin">สำหรับทีมงาน</a></p>
 </footer>
 
 <script>
