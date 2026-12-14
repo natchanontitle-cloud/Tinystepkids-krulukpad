@@ -448,6 +448,6 @@ document.addEventListener('click',function(e){
 /* ---------- start ---------- */
 var lang=load('tsk-lang',null);if(lang&&lang!=='en'&&_set)_set(lang);
 initShop();drawUserBtn();
-function route(){var h=location.hash;if(/(^|#)(login|signup)\b/.test(h))openLogin(/signup/.test(h)?'up':'in',(h.match(/back=(\w+)/)||[])[1]||'');if(/(^|#)admin\b/.test(h))openBo();if(/(^|#)(cart|myorders)\b/.test(location.hash))openCo(/myorders/.test(location.hash)?'mine':'cart')}
+function route(){var h=location.hash;if(/(^|#)(login|signup)\b/.test(h))openLogin(/signup/.test(h)?'up':'in',(h.match(/back=(\w+)/)||[])[1]||'');if(/(^|#)admin\b/.test(h))openBo();if(/(^|#)(cart|myorders)\b/.test(location.hash))openCo(/myorders/.test(location.hash)?'mine':'cart');var pm=h.match(/(?:^|#)p=([^&#]+)/);if(pm){var ps=decodeURIComponent(pm[1]);var sh=document.getElementById('shop');if(sh)sh.scrollIntoView();setTimeout(function(){openPd(ps)},50)}}
 window.addEventListener('hashchange',route);route();
 })();
