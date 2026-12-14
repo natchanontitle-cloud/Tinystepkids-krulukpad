@@ -178,3 +178,11 @@ button.nav-cta{border:0;cursor:pointer;font:inherit}
 .pd-b .pfoot{flex-direction:row!important;align-items:center!important}.pd-b .pbuy{width:auto!important}
 .tm-list{display:flex;flex-direction:column;gap:8px;margin-bottom:6px}.tm-row{display:flex;align-items:center;gap:10px;border:2px solid #e8f4fd;border-radius:14px;padding:10px 12px;flex-wrap:wrap}.tm-row small{color:#888;font-weight:700}.tm-row .bo-btn{margin-left:auto}
 button [data-lang],label.bo-btn [data-lang]{pointer-events:none}
+/* quantity stepper on cards, popup and cart */
+.pqty{display:inline-flex;align-items:center;justify-content:space-between;gap:4px;border:2px solid var(--purple);border-radius:999px;padding:3px;background:#f6f1ff;min-width:108px}
+.pqty button{width:32px;height:32px;border-radius:50%;border:none;background:var(--purple);color:#fff;font:800 18px var(--f);cursor:pointer;line-height:1}
+.pqty b{min-width:26px;text-align:center;font-size:16px;color:#4A3728}
+@media(max-width:560px){.pc .pqty{width:100%}}
+.qty button{width:32px;height:32px;font-size:16px}
+.pd-go{margin-top:10px;width:100%;border:2px solid var(--purple);background:#fff;color:var(--purple);border-radius:999px;padding:9px;font:800 14px var(--f);cursor:pointer}
+.oq{color:var(--purple);font-size:15px}

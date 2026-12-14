@@ -53,6 +53,12 @@ function post(body){var u=api();if(!u)return Promise.reject(new Error('noapi'));
 var cart=load(CART,[]);
 function saveCart(){store(CART,cart);drawCartBtn()}
 function inCart(s){return cart.some(function(c){return c.sku===s})}
+function qtyOf(s){var c=cart.filter(function(x){return x.sku===s})[0];return c?(c.qty||1):0}
+/* buy control: shipped items get a − n + stepper once in the cart; online items are one copy per account */
+function buyCtl(p){var sale=saleOf(p),s=esc(p.sku);
+  if(sale==='free')return '<button class="pbuy free" data-free="'+s+'">'+T('Use free','ใช้ฟรี')+'</button>';
+  if(sale==='ship'&&inCart(p.sku))return '<span class="qty pqty"><button type="button" data-cq="-1" data-sku="'+s+'" aria-label="less">−</button><b>'+qtyOf(p.sku)+'</b><button type="button" data-cq="1" data-sku="'+s+'" aria-label="more">+</button></span>';
+  return '<button class="pbuy'+(inCart(p.sku)?' in':'')+'" data-add="'+s+'">'+(inCart(p.sku)?T('✓ In cart','✓ ในตะกร้า'):T('Add to cart','ใส่ตะกร้า'))+'</button>'}
 function cartItems(){return cart.map(function(c){var p=bySku(c.sku);return p&&!p.hide&&saleOf(p)!=='free'?{p:p,qty:saleOf(p)==='online'?1:c.qty||1}:null}).filter(Boolean)}
 function cartTotal(){return cartItems().reduce(function(a,i){return a+(+i.p.price||0)*i.qty},0)}
 function drawCartBtn(){var b=$('#cartbtn');if(!b)return;var n=cartItems().reduce(function(a,i){return a+i.qty},0),m=load(MINE,[]).length;
@@ -65,8 +71,7 @@ function card(p){
   var t=TYPES[p.type]||TYPES.worksheet,sale=saleOf(p);
   var age=(p.age_min!=null&&p.age_min!=='')?(p.age_min+(p.age_max?'–'+p.age_max:'+')+' '+T('yrs','ปี')):'';
   var tags=(p.skills||[]).map(function(s){return '<span>'+T(SKN[s][0],SKN[s][1])+'</span>'}).join('')+((p.tags||[]).indexOf('allround')>=0?'<span>All-around</span>':'');
-  var btn=sale==='free'?'<button class="pbuy free" data-free="'+esc(p.sku)+'">'+T('Use free','ใช้ฟรี')+'</button>':
-    '<button class="pbuy'+(inCart(p.sku)?' in':'')+'" data-add="'+esc(p.sku)+'">'+(inCart(p.sku)?T('✓ In cart','✓ ในตะกร้า'):T('Add to cart','ใส่ตะกร้า'))+'</button>';
+  var btn=buyCtl(p);
   var price=sale==='free'?'<span class="pp">'+T('Free','ฟรี')+'</span>':p.price?'<span class="pp">'+baht(p.price)+'</span>':'<span class="pp ask">'+T('Ask for price','สอบถามราคา')+'</span>';
   return '<article class="pc" data-pd="'+esc(p.sku)+'"><div class="pimg" style="background:'+t[3]+'">'+(p.img?'<img src="'+esc(p.img)+'" alt="" loading="lazy">':t[2])+'<em>'+T(t[0],t[1])+'</em></div>'+
    '<div class="pb"><div class="pn">'+esc(pname(p))+'<small>'+esc(p.sku)+(age?' · '+age:'')+'</small></div><div class="psale s-'+sale+'">'+T(SALE[sale][0],SALE[sale][1])+'</div>'+(tags?'<div class="ptags">'+tags+'</div>':'')+
@@ -160,7 +165,9 @@ function checkOrder(id){var mine=load(MINE,[]),o=mine.filter(function(x){return 
 /* ---------- customer events ---------- */
 document.addEventListener('click',function(e){
   var c=e.target.closest('#ptype .chip');if(c){st.type=c.dataset.t;st.n=24;drawShop();return}
-  var a=e.target.closest('[data-add]');if(a){var s=a.dataset.add;if(inCart(s))cart=cart.filter(function(x){return x.sku!==s});else{cart.push({sku:s,qty:1});toast(L('Added to cart','ใส่ตะกร้าแล้ว'))}saveCart();drawShop();return}
+  var a=e.target.closest('[data-add]');if(a){var s=a.dataset.add;if(inCart(s))cart=cart.filter(function(x){return x.sku!==s});else{cart.push({sku:s,qty:1});toast(L('Added to cart','ใส่ตะกร้าแล้ว'))}saveCart();drawShop();if($('#pd')&&!$('#pd').hidden)openPd(s);return}
+  var cq=e.target.closest('[data-cq]');if(cq){var s2=cq.dataset.sku;cart=cart.map(function(x){if(x.sku===s2)x.qty=Math.min(99,(x.qty||1)+(+cq.dataset.cq));return x}).filter(function(x){return x.qty>0});saveCart();drawShop();if($('#pd')&&!$('#pd').hidden)openPd(s2);return}
+  if(e.target.closest('[data-pdcart]')){closePd();openCo('cart');return}
   var fr=e.target.closest('[data-free]');if(fr){var p=bySku(fr.dataset.free);if(p&&p.file)window.open(p.file,'_blank','noopener');else{toast(L('Ask us in chat for this free item.','ทักแชทเพื่อรับของฟรีชิ้นนี้ได้เลยค่ะ'));window.open(SHOP.order,'_blank','noopener')}return}
   if(e.target.closest('#cartbtn')){openCo();return}
   var k=e.target.closest('[data-co]');if(k){if(k.dataset.co==='close')closeCo();else{co.step=k.dataset.co;drawCo()}return}
@@ -231,7 +238,7 @@ function drawOrders(){
     list.map(function(o){var items=[];try{items=JSON.parse(o.items||'[]')}catch(e){}var ship=items.some(function(i){return i.sale==='ship'}),s=STATUS[o.status]||STATUS.new,id=esc(o.order_id);
      return '<div class="bo-ord"><div class="bo-ordh"><b>'+id+'</b><small>'+(o.date?new Date(o.date).toLocaleString(th()?'th-TH':'en-GB'):'')+'</small><span class="stt" style="background:'+s[2]+';color:'+s[3]+'">'+T(s[0],s[1])+'</span></div>'+
       '<div class="bo-ordg"><div><b>'+esc(o.name)+'</b><br>'+esc(String(o.phone).replace(/^'/,''))+(o.contact?'<br>'+esc(o.contact):'')+(o.address?'<div class="bo-addr">'+esc(o.address)+'</div>':'')+(o.note?'<div><small>📝 '+esc(o.note)+'</small></div>':'')+'</div>'+
-      '<div>'+items.map(function(i){return '<div>'+esc(i.sku)+' · '+esc(i.name)+' ×'+i.qty+' <small>'+(i.sale==='online'?'🔓':'📦')+'</small>'+(i.sale==='online'&&!bo.files[i.sku]?' <small class="bo-err">'+T('no file link','ยังไม่มีลิงก์ไฟล์')+'</small>':'')+'</div>'}).join('')+'<div><b>'+baht(o.total)+'</b></div>'+(o.slip?'<a href="'+esc(o.slip)+'" target="_blank" rel="noopener">🧾 '+T('See slip','ดูสลิป')+'</a>':'<small>'+T('No slip attached','ไม่ได้แนบสลิป')+'</small>')+'</div></div>'+
+      '<div>'+items.map(function(i){return '<div>'+esc(i.sku)+' · '+esc(i.name)+' <b class="oq">× '+i.qty+'</b> <small>'+(i.sale==='online'?'🔓':'📦')+'</small>'+(i.sale==='online'&&!bo.files[i.sku]?' <small class="bo-err">'+T('no file link','ยังไม่มีลิงก์ไฟล์')+'</small>':'')+'</div>'}).join('')+'<div><b>'+baht(o.total)+'</b></div>'+(o.slip?'<a href="'+esc(o.slip)+'" target="_blank" rel="noopener">🧾 '+T('See slip','ดูสลิป')+'</a>':'<small>'+T('No slip attached','ไม่ได้แนบสลิป')+'</small>')+'</div></div>'+
       '<div class="bo-bar" style="margin:10px 0 0">'+
        (o.status==='new'?'<button class="bo-btn pri" data-oset="paid" data-id="'+id+'">✓ '+T('Payment received','ได้รับเงินแล้ว')+'</button><button class="bo-btn" data-oset="cancel" data-id="'+id+'">'+T('Cancel','ยกเลิก')+'</button>':'')+
        (o.status==='paid'&&ship?'<input placeholder="'+L('Tracking no.','เลขพัสดุ')+'" id="trk-'+id+'" value="'+esc(o.tracking||'')+'"><button class="bo-btn pri" data-oset="shipped" data-id="'+id+'">🚚 '+T('Mark shipped','ส่งแล้ว')+'</button><button class="bo-btn" data-label="'+id+'">🖨 '+T('Print label','พิมพ์ใบปะหน้า')+'</button>':'')+
@@ -357,12 +364,12 @@ function openPd(sku){var p=all().filter(function(q){return q.sku===sku})[0];if(!
    '<div class="pd-b"><small>'+T(t[0],t[1])+' · '+esc(p.sku)+(age?' · '+age:'')+'</small><h3>'+esc(pname(p))+'</h3><div class="psale s-'+sale+'">'+T(SALE[sale][0],SALE[sale][1])+'</div>'+
    (tags?'<div class="ptags">'+tags+'</div>':'')+(p.desc?'<p class="pd-d">'+esc(p.desc).replace(/\n/g,'<br>')+'</p>':'<p class="pd-d muted">'+T('More details coming soon. Ask us in chat anytime.','รายละเอียดเพิ่มเติมเร็วๆ นี้ สอบถามทางแชทได้เลย')+'</p>')+
    '<div class="pfoot">'+(sale==='free'?'<span class="pp">'+T('Free','ฟรี')+'</span>':p.price?'<span class="pp">'+baht(p.price)+'</span>':'<span class="pp ask">'+T('Ask for price','สอบถามราคา')+'</span>')+
-   (sale==='free'?'<button class="pbuy free" data-free="'+esc(p.sku)+'">'+T('Use free','ใช้ฟรี')+'</button>':'<button class="pbuy'+(inCart(p.sku)?' in':'')+'" data-add="'+esc(p.sku)+'" data-pdx="1">'+(inCart(p.sku)?T('✓ In cart','✓ ในตะกร้า'):T('Add to cart','ใส่ตะกร้า'))+'</button>')+'</div></div></div>';
+   buyCtl(p)+'</div>'+(inCart(p.sku)?'<button class="pd-go" data-pdcart="1">🛒 '+T('Go to cart','ไปที่ตะกร้า')+'</button>':'')+'</div></div>';
   el.hidden=false;document.body.style.overflow='hidden'}
 function closePd(){var el=$('#pd');if(el){el.hidden=true;document.body.style.overflow=''}}
 document.addEventListener('click',function(e){var t=e.target;
   if(t.closest('#pd')){if(t.closest('[data-pdx]')||t.id==='pd')setTimeout(closePd,0);return}
-  var c=t.closest('[data-pd]');if(c&&!t.closest('button')){e.preventDefault();openPd(c.dataset.pd)}});
+  var c=t.closest('[data-pd]');if(c&&!t.closest('button,.pqty')){e.preventDefault();openPd(c.dataset.pd)}});
 
 /* ---------- staff accounts (owner adds/removes; published in products.js as name + salt + PBKDF2 hash, never the password) ---------- */
 function staffList(){return Array.isArray(SHOP.staff)?SHOP.staff:[]}
