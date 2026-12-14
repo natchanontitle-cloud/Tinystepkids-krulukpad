@@ -13,7 +13,7 @@ var KEY='tsk-products-v1', CFGKEY='tsk-shop-v1', CART='tsk-cart-v1', MINE='tsk-m
 var SHOP=Object.assign({order:'https://m.me/tinystepkidsbykrulukpad',api:'',pay:''},window.TSK_SHOP||{});
 var SK=['FM','EF','LG','LN','CR','SE'];
 var SKN={FM:['Fine motor','กล้ามเนื้อมือ'],EF:['Focus & planning','สมาธิและการวางแผน'],LG:['Logic & math','ตรรกะและคณิต'],LN:['Language','ภาษา'],CR:['Creativity','ความคิดสร้างสรรค์'],SE:['Social & emotional','อารมณ์และสังคม']};
-var TYPES={book:['Books','หนังสือ','📘','#eaf4ff'],boardgame:['Board games','บอร์ดเกม','🎲','#fff4e6'],ziplock:['Play kits','ชุดเกมเล่นมือ','🧩','#eafbf3'],worksheet:['Worksheets','ใบงาน','✏️','#f5f0ff']};
+var TYPES={book:['Books','หนังสือ','📘','#eaf4ff'],boardgame:['Board games','บอร์ดเกม','🎲','#fff4e6'],ziplock:['Play kits','ชุดเกมเล่นมือ','🧩','#eafbf3'],worksheet:['Worksheets','แบบฝึกหัด','✏️','#f5f0ff']};
 /* how an item is sold: ship = we send a copy, online = unlocked after payment, free = open for everyone */
 var SALE={ship:['📦 Shipped to you','📦 ส่งถึงบ้าน'],online:['🔓 Online: print it yourself after payment','🔓 ออนไลน์ พิมพ์เองหลังโอน'],free:['🎁 Free','🎁 ใช้ฟรี']};
 var STATUS={new:['Checking payment','รอตรวจการโอน','#fff7ed','#c2410c'],paid:['Paid, preparing','ชำระแล้ว กำลังเตรียมส่ง','#eff6ff','#1d4ed8'],shipped:['Shipped','ส่งแล้ว','#f0fdf4','#15803d'],done:['Done (online unlocked)','เสร็จแล้ว (ปลดล็อคแล้ว)','#f0fdf4','#15803d'],cancel:['Cancelled','ยกเลิก','#f4f4f5','#71717a']};
@@ -109,7 +109,7 @@ function drawCo(){
        (s==='ship'?'<span class="qty"><button data-q="-1" data-sku="'+esc(i.p.sku)+'">−</button>'+i.qty+'<button data-q="1" data-sku="'+esc(i.p.sku)+'">+</button></span>':'<span class="qty">1</span>')+
        '<span class="co-p">'+(i.p.price?baht(i.p.price*i.qty):'—')+'</span><button class="co-rm" data-rm="'+esc(i.p.sku)+'" aria-label="remove">🗑</button></div>'}).join('')+'</div>'+
      '<div class="co-total">'+T('Total','รวม')+' <b>'+baht(cartTotal())+'</b>'+(unpriced?'<small>'+T('Some prices will be confirmed in chat.','บางรายการทีมงานจะแจ้งราคาในแชท')+'</small>':'')+'</div>'+
-     (needLogin?'<div class="co-login"><b>🔓 '+T('Online worksheets need an account','ใบงานออนไลน์ต้องมีบัญชีก่อน')+'</b><p>'+T('After payment you print them yourself from your account. Sign in or sign up, then come back to this cart.','หลังโอนแล้ว ลูกค้าพิมพ์เองได้จากบัญชีของตัวเอง เข้าสู่ระบบหรือสมัครก่อน แล้วระบบจะพากลับมาที่ตะกร้านี้')+'</p><a class="co-go" href="'+APP+'#login&back=hub">'+T('Sign in / Sign up','เข้าสู่ระบบ / สมัครสมาชิก')+'</a></div>':'')+
+     (needLogin?'<div class="co-login"><b>🔓 '+T('Online worksheets need an account','แบบฝึกหัดออนไลน์ต้องมีบัญชีก่อน')+'</b><p>'+T('After payment you print them yourself from your account. Sign in or sign up, then come back to this cart.','หลังโอนแล้ว ลูกค้าพิมพ์เองได้จากบัญชีของตัวเอง เข้าสู่ระบบหรือสมัครก่อน แล้วระบบจะพากลับมาที่ตะกร้านี้')+'</p><a class="co-go" href="'+APP+'#login&back=hub">'+T('Sign in / Sign up','เข้าสู่ระบบ / สมัครสมาชิก')+'</a></div>':'')+
      (needLogin?'':'<form id="cof" class="co-form" autocomplete="on">'+
       '<label><span>'+T('Full name','ชื่อ-นามสกุล')+' *</span><input name="name" required autocomplete="name"></label>'+
       '<label><span>'+T('Phone','เบอร์โทร')+' *</span><input name="phone" required inputmode="tel" autocomplete="tel" pattern="[0-9 +\\-]{9,}"></label>'+
@@ -122,7 +122,7 @@ function drawCo(){
       '<div class="bo-err">'+esc(co.msg)+'</div>'+
       '<button class="co-go"'+(co.busy?' disabled':'')+'>'+(co.busy?T('Sending…','กำลังส่ง…'):T('Place order','ยืนยันสั่งซื้อ'))+'</button></form>');
   }else if(co.step==='done'){
-    body='<div class="co-done"><div style="font-size:46px">🎉</div><p>'+T('Order number','เลขคำสั่งซื้อ')+'</p><h3>'+esc(co.id)+'</h3><p>'+T('We will check your payment and update the status. Online worksheets can be printed from My orders after the check.','ทีมงานจะตรวจการโอนแล้วอัปเดตสถานะให้ ใบงานออนไลน์จะกดพิมพ์ได้ในหน้า คำสั่งซื้อของฉัน หลังตรวจเสร็จ')+'</p><button class="co-go" data-co="mine">'+T('See my orders','ดูคำสั่งซื้อของฉัน')+'</button></div>';
+    body='<div class="co-done"><div style="font-size:46px">🎉</div><p>'+T('Order number','เลขคำสั่งซื้อ')+'</p><h3>'+esc(co.id)+'</h3><p>'+T('We will check your payment and update the status. Online worksheets can be printed from My orders after the check.','ทีมงานจะตรวจการโอนแล้วอัปเดตสถานะให้ แบบฝึกหัดออนไลน์จะกดพิมพ์ได้ในหน้า คำสั่งซื้อของฉัน หลังตรวจเสร็จ')+'</p><button class="co-go" data-co="mine">'+T('See my orders','ดูคำสั่งซื้อของฉัน')+'</button></div>';
   }else{
     var mine=load(MINE,[]);
     body=!mine.length?'<p class="pempty">'+T('No orders on this device yet.','ยังไม่มีคำสั่งซื้อในเครื่องนี้')+'</p>':mine.map(function(o){var s=o.st&&STATUS[o.st.status];
@@ -196,11 +196,11 @@ function drawBo(){
 function tile(icon,en,th_,den,dth,href,attr){return '<a class="bo-tile" '+(href?'href="'+href+'"':'')+(attr||'')+'><i>'+icon+'</i><b>'+T(en,th_)+'</b><small>'+T(den,dth)+'</small></a>'}
 function drawHome(){
   var ps=all(),todo=ps.filter(function(p){return !sorted(p)}).length,noprice=ps.filter(function(p){return !p.price&&saleOf(p)!=='free'}).length;
-  $('#bobody').innerHTML='<h3 class="bo-h">'+T('Worksheets & games','ใบงานและเกม')+'</h3><div class="bo-tiles">'+
-    tile('✨','Create worksheets','สร้างใบงาน','Make sets by hand or with AI, preview and print.','สร้างชุดใบงานเองหรือให้ AI ช่วย ดูตัวอย่างและพิมพ์',APP+'#adm=create')+
+  $('#bobody').innerHTML='<h3 class="bo-h">'+T('Worksheets & games','แบบฝึกหัดและเกม')+'</h3><div class="bo-tiles">'+
+    tile('✨','Create worksheets','สร้างแบบฝึกหัด','Make sets by hand or with AI, preview and print.','สร้างชุดแบบฝึกหัดเองหรือให้ AI ช่วย ดูตัวอย่างและพิมพ์',APP+'#adm=create')+
     tile('📚','Game & picture library','คลังเกมและรูปภาพ','Edit games, AI pictures and toy coverage.','แก้เกม รูป AI และดูว่าของเล่นครอบคลุมทักษะไหน',APP+'#adm=library')+
     tile('🧪','Coding & Thinking Lab','Coding & Thinking Lab','Check the lab activities.','ดูกิจกรรมใน Lab',APP+'#adm=lab')+
-    tile('⚙️','Worksheet settings','ตั้งค่าใบงาน','Set prices, logo, Google Sheet link and AI keys.','ตั้งราคาชุด โลโก้ ลิงก์ Google Sheet และคีย์ AI',APP+'#adm=settings')+
+    tile('⚙️','Worksheet settings','ตั้งค่าแบบฝึกหัด','Set prices, logo, Google Sheet link and AI keys.','ตั้งราคาชุด โลโก้ ลิงก์ Google Sheet และคีย์ AI',APP+'#adm=settings')+
     '</div><h3 class="bo-h">'+T('Customers & shop','ลูกค้าและร้านค้า')+'</h3><div class="bo-tiles">'+
     tile('📦','Orders','คำสั่งซื้อ','Check transfers, prepare and ship.','ตรวจการโอน เตรียมของ และส่งของ','',' data-bt="orders" role="button"')+
     tile('🛍️','Products ('+ps.length+')','สินค้า ('+ps.length+')',todo+' not sorted yet, '+noprice+' without price.','ยังไม่ได้จัดหมวด '+todo+' ชิ้น ยังไม่มีราคา '+noprice+' ชิ้น','',' data-bt="products" role="button"')+
@@ -248,7 +248,7 @@ function drawProducts(){
   var f=ps.filter(function(p){return (bo.type==='all'||p.type===bo.type)&&(!bo.todo||!sorted(p))&&(!q||(p.name+' '+(p.name_th||'')+' '+p.sku).toLowerCase().indexOf(q)>=0)});
   $('#bobody').innerHTML=
    '<div class="bo-stat"><span>'+T(ps.length+' products','สินค้า '+ps.length+' ชิ้น')+'</span><span class="warn">'+T(todo+' not sorted','ยังไม่จัดหมวด '+todo)+'</span>'+(changed?'<span class="warn">'+T(changed+' edits not published','แก้แล้วยังไม่ขึ้นเว็บ '+changed+' ชิ้น')+'</span>':'')+'</div>'+
-   '<div class="bo-note">'+T('Edits save on this device right away. To show them to every customer, press "Publish file" and send the file to Claude (or upload it to the website repo). Links for online items go to the Google Sheet only, never to the public page.','แก้แล้วบันทึกในเครื่องนี้ทันที ถ้าจะให้ลูกค้าทุกคนเห็น กด "ส่งขึ้นเว็บ" แล้วส่งไฟล์ให้ Claude หรืออัปโหลดขึ้น GitHub ส่วนลิงก์ไฟล์ของใบงานออนไลน์จะเก็บใน Google Sheet เท่านั้น ลูกค้าจะเห็นหลังโอนแล้ว')+'</div>'+
+   '<div class="bo-note">'+T('Edits save on this device right away. To show them to every customer, press "Publish file" and send the file to Claude (or upload it to the website repo). Links for online items go to the Google Sheet only, never to the public page.','แก้แล้วบันทึกในเครื่องนี้ทันที ถ้าจะให้ลูกค้าทุกคนเห็น กด "ส่งขึ้นเว็บ" แล้วส่งไฟล์ให้ Claude หรืออัปโหลดขึ้น GitHub ส่วนลิงก์ไฟล์ของแบบฝึกหัดออนไลน์จะเก็บใน Google Sheet เท่านั้น ลูกค้าจะเห็นหลังโอนแล้ว')+'</div>'+
    '<div class="bo-bar"><input id="boq" placeholder="'+L('Search name or SKU','ค้นหาชื่อหรือรหัส')+'" value="'+esc(bo.q)+'"><select id="botype"><option value="all">'+L('All types','ทุกประเภท')+'</option>'+Object.keys(TYPES).map(function(k){return '<option value="'+k+'"'+(bo.type===k?' selected':'')+'>'+L(TYPES[k][0],TYPES[k][1])+'</option>'}).join('')+'</select>'+
    '<label style="font-weight:800;font-size:13px"><input type="checkbox" id="botodo"'+(bo.todo?' checked':'')+'> '+T('Not sorted only','เฉพาะที่ยังไม่จัดหมวด')+'</label><span style="flex:1"></span>'+
    '<button class="bo-btn" id="boadd">+ '+T('Add product','เพิ่มสินค้า')+'</button><label class="bo-btn">'+T('Import CSV','นำเข้า CSV')+'<input type="file" id="bocsv" accept=".csv,text/csv" hidden></label><button class="bo-btn pri" id="boexp">⬆ '+T('Publish file','ส่งขึ้นเว็บ')+'</button></div>'+
@@ -268,7 +268,7 @@ function drawShopCfg(){
   $('#bobody').innerHTML=
    '<h3 class="bo-h">'+T('Google Sheet link (orders)','ลิงก์ Google Sheet (รับคำสั่งซื้อ)')+'</h3>'+
    '<div class="bo-bar"><input id="boapi" style="flex:1;min-width:240px" placeholder="https://script.google.com/macros/s/…/exec" value="'+esc(SHOP.api||api())+'"></div>'+
-   '<p class="bo-help">'+T('Same web app link as the worksheet app. Paste the latest Apps Script from the worksheet app settings and deploy a new version, so the Sheet can take orders.','ใช้ลิงก์เดียวกับแอปใบงาน ให้คัดลอกโค้ด Apps Script ฉบับล่าสุดจากหน้าตั้งค่าแอปใบงาน ไปวางแทนของเดิมแล้วกด Deploy เวอร์ชันใหม่ ชีตจึงจะรับคำสั่งซื้อได้')+' <a href="'+APP+'#adm=settings">'+T('Open worksheet settings','เปิดตั้งค่าแอปใบงาน')+'</a></p>'+
+   '<p class="bo-help">'+T('Same web app link as the worksheet app. Paste the latest Apps Script from the worksheet app settings and deploy a new version, so the Sheet can take orders.','ใช้ลิงก์เดียวกับแอปแบบฝึกหัด ให้คัดลอกโค้ด Apps Script ฉบับล่าสุดจากหน้าตั้งค่าแอปแบบฝึกหัด ไปวางแทนของเดิมแล้วกด Deploy เวอร์ชันใหม่ ชีตจึงจะรับคำสั่งซื้อได้')+' <a href="'+APP+'#adm=settings">'+T('Open worksheet settings','เปิดตั้งค่าแอปแบบฝึกหัด')+'</a></p>'+
    '<h3 class="bo-h">'+T('Payment details shown at checkout','ข้อมูลการชำระเงินที่ลูกค้าเห็นตอนสั่งซื้อ')+'</h3>'+
    '<textarea id="bopay" rows="3" style="width:100%;border:2px solid #e8f4fd;border-radius:12px;padding:10px;font:700 14px var(--f)" placeholder="'+L('e.g. bank, account name, account number or PromptPay','เช่น ธนาคาร ชื่อบัญชี เลขบัญชี หรือพร้อมเพย์')+'">'+esc(SHOP.pay)+'</textarea>'+
    '<h3 class="bo-h">'+T('Chat link','ลิงก์แชท')+'</h3>'+
