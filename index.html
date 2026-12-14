@@ -220,7 +220,7 @@ span[data-lang="th"]{display:none}
     <div class="section-center">
       <div class="tag tag-y"><span data-lang="en">Shop</span><span data-lang="th">ร้านค้า</span></div>
       <div class="section-title"><span data-lang="en">Books, games &amp; <span>worksheets</span></span><span data-lang="th">หนังสือ เกม และ<span>ใบงาน</span></span></div>
-      <p class="section-sub"><span data-lang="en">Pick a type, then tap Order. We reply in chat with price and delivery.</span><span data-lang="th">เลือกประเภท แล้วกด "สั่งซื้อ" ทีมงานจะตอบราคาและการจัดส่งในแชทค่ะ</span></p>
+      <p class="section-sub"><span data-lang="en">Pick what you like, add it to the cart, then fill in your address and attach the transfer slip.</span><span data-lang="th">เลือกของที่ชอบ ใส่ตะกร้า แล้วกรอกที่อยู่และแนบสลิปโอนเงินได้เลยค่ะ</span></p>
     </div>
     <div class="shop-bar" id="ptype"></div>
     <div class="shop-tools"><input id="pq" type="search" placeholder="🔎 ค้นหา / Search"><select id="page" hidden></select><select id="pskill" hidden></select></div>
@@ -557,6 +557,8 @@ function setLang(l) {
   });
 }
 </script>
+<button id="cartbtn" hidden></button>
+<div id="co" hidden></div>
 <div id="bo" hidden></div>
 <script src="products.js"></script>
 <script src="hub.js"></script>
