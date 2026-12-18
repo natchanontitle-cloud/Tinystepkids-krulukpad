@@ -1,6 +1,6 @@
 # ข้อตกลงกลาง Tiny Step Kids (CONTRACT.md)
 
-เวอร์ชัน 1.6 · 14 ธ.ค. 2026
+เวอร์ชัน 1.7 · 19 ธ.ค. 2026
 ที่เก็บ: ไฟล์ `CONTRACT.md` ที่โฟลเดอร์บนสุดของ repo `natchanontitle-cloud/Tinystepkids-krulukpad`
 
 ไฟล์นี้เป็นตัวจริงเพียงชุดเดียว ทุกโปรเจกต์ต้องทำตามไฟล์นี้ ได้แก่ เว็บหลัก แบบประเมิน INNR16 และแอปใบงานกับของเล่น
@@ -160,6 +160,7 @@ TSK1.<ช่วงอายุ>.<act>-<ada>-<emo>-<sen>-<soc>-<per>
 | 1.4 | 2026-12-13 | ขึ้นเว็บจริง แอปใบงานอยู่ที่ repo Tinystep-toy ใช้ Google Sheet เป็นหลังบ้าน |
 | 1.5 | 2026-12-13 | เพิ่ม Coding & Thinking Lab (`/Tinystep-toy/#lab`) และแท็บ lab_progress ในชีต |
 | 1.6 | 2026-12-14 | เว็บหลักเป็นศูนย์กลาง: ร้านค้า `#shop` จาก `products.js` (102 SKU) และหลังบ้าน `#admin` ที่ลิงก์ไปแอปใบงานด้วย `#adm=` ตะกร้า สั่งซื้อพร้อมที่อยู่และสลิป แท็บชีต `shop_orders` และ `shop_files` วิธีขาย ship/online/free |
+| 1.7 | 2026-12-19 | แชท "ครูลูกปัท AI" (`ai.js` ในเว็บหลัก) ฝังในทุกเว็บที่โหลด `recs.js` อ่านผลที่หน้าแสดงอยู่ แล้วแนะนำสินค้าในร้าน LLM ผ่าน Apps Script action `chat` (ไม่มีรหัสในหน้าเว็บ) ไม่มีก็ใช้โหมดกฎ |
 
 ---
 
@@ -182,6 +183,7 @@ This file is the single source of truth shared by four projects: the main websit
   - Email is SHA-256 hashed by default. Passwords are never stored.
   - API keys live in Script Properties only. `ADMIN_KEY` is separate from `SECRET`.
 - **PDPA.** Screening results never leave the assessment page: ADHD, autism, attachment, parent mental health (including the self-harm item) and family functioning. Only TSKD1 and TSK1 codes may leave it. Worrying results route to the team, not the shop. Gift suggestions carry a "not a diagnosis" note. Children never get INNR16 types.
+- **AI helper (v1.7).** `ai.js` (repo root) is the shared "ครูลูกปัท AI" chat. `recs.js` loads it on every page that loads recs.js (shop, Tinysteptest, MBTI-TT); a page can skip it with `window.TSK_AI_OFF=true`. It reads only what the page passed to `TSK_RECS.mount` (skill scores, INNR16 temperament, age) plus `tsk-kid`; screening results never reach it. Code asks for age and goal first, `TSK_RECS.pick` makes the candidate list, and the LLM may only choose from that list. LLM calls go to the shop Apps Script as `{action:'chat',...}` (Script Properties `AI_PUBLIC=on`, `CHAT_PROVIDER`, `CHAT_DAILY_LIMIT`); without it the chat runs on rules. Cards link to `HUB#p=SKU` and write `tsk-cart-v1`.
 
 ---
 
