@@ -101,7 +101,7 @@ function pick(o){
     list.forEach(function(p){var f=prof(p),ser=p.sku.replace(/\s*\d+$/,'');if(seen[ser]||f.sk[i]<4)return;var d=age<f.a?f.a-age:age>f.b?age-f.b:0;if(d>1.5)return;
       var v=f.sk[i]-0.6*d+(p.img?0.6:0)+(p.price?0.05:0);if(!best||v>best.v)best={v:v,p:p,f:f,d:d}});
     if(!best)return null;seen[best.p.sku.replace(/\s*\d+$/,'')]=1;return {p:best.p,f:best.f,d:best.d,why:[k],k:k}}).filter(Boolean);
-  return {toys:toys,sheets:sheets,focus:focus,more:more};
+  return {toys:toys,sheets:sheets,focus:focus,more:more,all:sc};
 }
 
 /* ---------- view ---------- */
@@ -133,6 +133,8 @@ var EMO={book:'📘',boardgame:'🎲',ziplock:'🧩',worksheet:'✏️'};
 
 function mount(el,o){
   if(!el)return;o=o||{};
+  /* the AI chat (ai.js) reads the latest result shown on this page */
+  TSK_RECS.last={el:el,o:o};if(window.TSK_AI&&TSK_AI.seen)try{TSK_AI.seen(el,o)}catch(e){}
   if(!document.getElementById('tskr-css')){var st=document.createElement('style');st.id='tskr-css';st.textContent=CSS;document.head.appendChild(st)}
   var th=(o.lang||'th')!=='en',T=function(e,t){return th?t:e};
   var kid=o.kid||getKid()||{};
@@ -168,4 +170,6 @@ function mount(el,o){
   return box;
 }
 window.TSK_RECS={mount:mount,pick:function(o){return pick(o)},guess:guess,getKid:getKid,setKid:setKid,ageMonths:ageMonths,GENDER:true,HUB:HUB};
+/* the shared "ครูลูกปัท AI" chat lives in ai.js; every site that loads recs.js gets it (set window.TSK_AI_OFF=true to skip) */
+if(!window.TSK_AI_OFF&&!document.querySelector('script[data-tsk-ai]')){var ai=document.createElement('script');ai.src=HUB+'ai.js';ai.async=true;ai.setAttribute('data-tsk-ai','');(document.head||document.documentElement).appendChild(ai)}
 })();
