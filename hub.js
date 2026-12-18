@@ -213,7 +213,12 @@ function drawBo(){
 function tile(icon,en,th_,den,dth,href,attr){return '<a class="bo-tile" '+(href?'href="'+href+'"':'')+(attr||'')+'><i>'+icon+'</i><b>'+T(en,th_)+'</b><small>'+T(den,dth)+'</small></a>'}
 function drawHome(){
   var ps=all(),todo=ps.filter(function(p){return !sorted(p)}).length,noprice=ps.filter(function(p){return !p.price&&saleOf(p)!=='free'}).length;
-  $('#bobody').innerHTML='<h3 class="bo-h">'+T('Worksheets & games','Worksheet และเกม')+'</h3><div class="bo-tiles">'+
+  $('#bobody').innerHTML='<div class="bo-ai"><h3 class="bo-h" style="margin-top:0">🤖 '+T('AI helper','ผู้ช่วย AI ของแอดมิน')+'</h3>'+
+    '<p class="bo-ai-s">'+T('Type what you need. Find picks products from the shop; Make opens the Worksheet studio with the AI designer filled in. Nothing is sold or sent until you approve.','พิมพ์สิ่งที่ต้องการ เช่น "5 ขวบ นั่งไม่ติด ชอบไดโนเสาร์" กด หา เพื่อให้ AI เลือกสินค้าในร้าน หรือกด ผลิต เพื่อให้ AI ออกแบบ Worksheet ในโรงผลิต ทุกอย่างรอคุณอนุมัติก่อน')+'</p>'+
+    '<form id="boai" class="bo-ai-f"><input id="boaiq" maxlength="300" autocomplete="off" placeholder="'+L('e.g. 5 years old, can\'t sit still, loves dinosaurs','เช่น 5 ขวบ นั่งไม่ติด ชอบไดโนเสาร์')+'" aria-label="'+L('What do you need','ต้องการอะไร')+'">'+
+    '<button type="submit" data-ai="find">🔎 '+T('Find products','หาสินค้า')+'</button><button type="submit" data-ai="make" class="pri">🏭 '+T('Make a Worksheet','ผลิต Worksheet')+'</button></form>'+
+    '<p class="bo-ai-s">'+T('Parent requests for custom Worksheets wait in the studio queue too.','คำขอ Worksheet จากผู้ปกครองรออยู่ในคิวของโรงผลิตด้วย')+' <a href="'+APP+'#adm=create">'+T('Open queue','เปิดคิวคำขอ')+'</a></p></div>'+
+    '<h3 class="bo-h">'+T('Worksheets & games','Worksheet และเกม')+'</h3><div class="bo-tiles">'+
     tile('✨','Create worksheets','สร้าง Worksheet','Make sets by hand or with AI, preview and print.','สร้างชุด Worksheet เองหรือให้ AI ช่วย ดูตัวอย่างและพิมพ์',APP+'#adm=create')+
     tile('📚','Game & picture library','คลังเกมและรูปภาพ','Edit games, AI pictures and toy coverage.','แก้เกม รูป AI และดูว่าของเล่นครอบคลุมทักษะไหน',APP+'#adm=library')+
     tile('🧪','Coding & Thinking Lab','Coding & Thinking Lab','Check the lab activities.','ดูกิจกรรมใน Lab',APP+'#adm=lab')+
@@ -226,6 +231,11 @@ function drawHome(){
     tile('💖','INNR16','INNR16','Open the personality test.','เปิดแบบทดสอบบุคลิกภาพ',INNR,' target="_blank" rel="noopener"')+
     '</div>';
 }
+var boaiBtn='find';
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#boai button');if(b)boaiBtn=b.getAttribute('data-ai')});
+document.addEventListener('submit',function(e){if(!e.target||e.target.id!=='boai')return;e.preventDefault();var q=($('#boaiq').value||'').trim();
+  if(boaiBtn==='make'){location.href=APP+'#adm=create&ai='+encodeURIComponent(q);return}
+  if(window.TSK_AI&&TSK_AI.ask)TSK_AI.ask(q||L('Help me find products','ช่วยหาสินค้าให้หน่อย'));else alert(L('The AI chat is still loading, try again in a moment.','แชท AI กำลังโหลด ลองอีกครั้งค่ะ'))});
 /* orders */
 function akey(){return SS.get('tsk-adminkey')||''}
 function loadOrders(){bo.omsg=L('Loading…','กำลังโหลด…');drawOrders();

@@ -45,17 +45,25 @@ function fromCtx(){
 /* small button under the result's shop picks: "ask the AI" */
 function invite(el){if(!el||el.querySelector('.tskai-inv'))return;
   var b=document.createElement('button');b.type='button';b.className='tskai-inv';
-  b.innerHTML='💬 '+esc(T('Ask Tiny Smart which one fits best','ถามTiny Smart ว่าชิ้นไหนเหมาะกับลูกที่สุด'));
+  b.innerHTML='💬 '+esc(T('Ask Tiny Smart which one fits best','ถาม Tiny Smart ว่าชิ้นไหนเหมาะกับลูกที่สุด'));
   b.onclick=function(){open(true)};el.appendChild(b)}
 
 /* ---------- slots: what the chat still needs ---------- */
-var slots={age:null,skills:[],all:false,gift:false,g:'',type:'',temper:null,fromTest:false,ws:false,theme:'',brand:false};
+var slots={age:null,skills:[],all:false,gift:false,g:'',type:'',temper:null,fromTest:false,ws:false,theme:'',brand:false,notes:[],talk:false,ptypes:null};
 var SKWORD=[[/ซน|นั่งไม่ติด|นั่งไม่นาน|สมาธิ|วอกแวก|เหม่อ|วางแผน|ลืม|focus|attention|sit still|restless|hyper/i,'EF'],[/อาย|เพื่อน|อารมณ์|โมโห|โวยวาย|ดื้อ|แบ่งปัน|รอคิว|shy|friend|emotion|tantrum/i,'SE'],
  [/พูด|ภาษา|อ่าน|นิทาน|คำศัพท์|อังกฤษ|speak|talk|read|language|english/i,'LN'],[/คณิต|เลข|นับ|ตรรกะ|โค้ด|coding|math|number|logic/i,'LG'],
  [/วาด|ศิลปะ|สร้างสรรค์|ประดิษฐ์|draw|art|creativ/i,'CR'],[/กล้ามเนื้อ|จับดินสอ|ตัด|ร้อย|ระบาย|pencil|scissor|fine motor/i,'FM']];
+/* worries parents mention that need a gentle word beyond toys (never a diagnosis) */
+var CONCERNS=[[/ไวต่อแสง|แพ้แสง|แสงจ้า|ตาไม่สู้แสง|light.?sensitiv|bright light/i,'light',['Being sensitive to light is worth checking with an eye doctor. Until then, play in soft light, use matte paper and rest the eyes every 15 minutes.','เรื่องไวต่อแสง ควรพาน้องไปตรวจกับจักษุแพทย์นะคะ ระหว่างนี้ให้เล่นในที่แสงนวลไม่จ้า ใช้กระดาษผิวด้าน และพักสายตาทุก 15 นาทีค่ะ']],
+  [/ไวต่อเสียง|เสียงดัง.*(ไม่ชอบ|กลัว)|ปิดหู|sound.?sensitiv|noise/i,'sound',['If loud sounds upset your child, keep play time quiet and short, and mention it to a doctor at the next check-up.','ถ้าน้องไม่ชอบเสียงดัง เล่นในที่เงียบ ช่วงสั้นๆ และเล่าให้หมอฟังตอนตรวจพัฒนาการครั้งหน้านะคะ']],
+  [/เรียนเลขไม่ได้|ไม่เข้าใจ(ตัว)?เลข|นับเลขไม่ได้|ไม่ชอบเลข|คณิตไม่ได้|struggl\w* (with )?math|can.?t count/i,'math',['Start with real things before paper: count snacks, toys and stairs together, then move to the games below.','เรื่องตัวเลข เริ่มจากของจริงก่อนนะคะ เช่น นับขนม นับบันได นับของเล่น แล้วค่อยต่อด้วยเกมที่ครูเลือกให้ด้านล่างค่ะ']],
+  [/พูดช้า|ยังไม่พูด|พูดไม่ชัด|late talk|speech delay/i,'speech',['For late talking, a check with a doctor or speech therapist helps. Read together daily and name things as you play.','เรื่องพูดช้า ควรปรึกษาหมอหรือนักแก้ไขการพูดนะคะ ระหว่างนี้อ่านนิทานด้วยกันทุกวัน และเรียกชื่อสิ่งของระหว่างเล่นค่ะ']],
+  [/ไม่สบตา|ไม่หันตามชื่อ|eye contact/i,'social',['If your child rarely looks at you or turns to their name, please see a developmental doctor. The free development check on this site can help you prepare.','ถ้าน้องไม่ค่อยสบตาหรือไม่หันตามชื่อ ควรพาไปพบกุมารแพทย์พัฒนาการนะคะ ลองทำแบบประเมินพัฒนาการฟรีในเว็บนี้ไว้ก่อนได้ค่ะ']]];
+function readConcerns(q){CONCERNS.forEach(function(c){if(c[0].test(q)&&slots.notes.indexOf(c[1])<0)slots.notes.push(c[1])})}
+function concernText(){return slots.notes.map(function(k){var c=CONCERNS.filter(function(x){return x[1]===k})[0];return c?c[2][th()?1:0]:''}).filter(Boolean).join('\n')}
 function readSlots(q){
-  if(/ถามเรื่องใหม่|เริ่มใหม่|start over|new question/i.test(q)){slots={age:null,skills:[],all:false,gift:false,g:'',type:'',temper:null,fromTest:false,ws:false,theme:'',brand:false};return 'reset'}
-  var m;
+  if(/ถามเรื่องใหม่|เริ่มใหม่|start over|new question/i.test(q)){slots={age:null,skills:[],all:false,gift:false,g:'',type:'',temper:null,fromTest:false,ws:false,theme:'',brand:false,notes:[],talk:false,ptypes:null};return 'reset'}
+  readConcerns(q);var m;
   if(/ต่ำกว่า\s*2|under\s*2/i.test(q))slots.age=1;
   else if(m=/(\d{1,2})\s*[–-]\s*(\d{1,2})\s*(ขวบ|ปี|y)/i.exec(q))slots.age=Math.round((+m[1]+ +m[2])/2);
   else if(m=/(\d{1,2})\s*(ขวบขึ้นไป|\+)/.exec(q))slots.age=+m[1]+1;
@@ -101,6 +109,45 @@ function courseReply(q){var pick=/กลุ่ม|group/i.test(q)?'group':/เ�
   var msg=c?T('I would like to book: '+c.en+' ('+bht(c.price)+')','สนใจจอง '+c.th+' '+bht(c.price)+' ค่ะ'):T('I would like to ask about courses with Kru Lukpad','สนใจสอบถามคอร์สเรียนกับครูลูกปัทค่ะ');
   return {reply:head+'\n'+courseList()+'\n'+tip+T(' Tap below to book or ask about times in chat.',' กดปุ่มด้านล่างเพื่อจองหรือสอบถามวันเวลาทางแชทได้เลยค่ะ'),
     extra:'<div class="tskai-btns" style="margin-top:8px"><a href="'+esc(orderLink(msg))+'" target="_blank" rel="noopener">'+esc(c?T('Book this course','จองคอร์สนี้'):T('Book / ask in chat','จอง / สอบถามทางแชท'))+'</a></div>'}}
+/* family talk tips: parent INNR16 type x child temperament, and parent x parent (rules, no AI needed) */
+var TALK=(function(){
+function L4(t){t=String(t||'').toUpperCase();return /^[EI][SN][TF][JP]$/.test(t)?t:''}
+function kidTips(pt,k,kn){pt=L4(pt);if(!pt)return [];var E=pt[0]==='E',N=pt[1]==='N',Tt=pt[2]==='T',J=pt[3]==='J',o=[],v=function(x){return k&&k[x]!=null?k[x]:50};kn=kn||'ลูก';
+ if(k){
+  if(E&&v('soc')<45)o.push(kn+'เป็นคนคิดก่อนพูด ถามทีละคำถามแล้วรอ 5 วินาที อย่ารีบตอบแทน');
+  if(!E&&v('soc')>=60)o.push(kn+'ชอบเล่าและชอบคุย ให้เวลาฟังวันละ 10 นาที ฟังอย่างเดียวก็พอ ไม่ต้องสอน');
+  if(Tt&&v('emo')>=60)o.push('ตอน'+kn+'อารมณ์แรง รับความรู้สึกก่อน เช่น "หนูโกรธที่ต้องเลิกเล่นใช่ไหม" แล้วค่อยบอกเหตุผล');
+  if(!Tt&&v('emo')>=60)o.push('ตอน'+kn+'ร้องไห้หรือโกรธ ใจเย็นให้ดูเป็นตัวอย่าง รับฟังได้ แต่กฎยังเหมือนเดิม');
+  if(J&&v('ada')<45)o.push(kn+'ปรับตัวช้า บอกล่วงหน้า 5 นาทีก่อนเปลี่ยนกิจกรรม และใช้ตารางภาพประจำวัน');
+  if(!J&&v('ada')<45)o.push(kn+'ต้องการความแน่นอน ทำกิจวัตรเวลาเดิมทุกวัน แม้ตัวเราจะชอบยืดหยุ่น');
+  if(J&&v('ada')>=65)o.push(kn+'ปรับตัวเก่ง ให้เลือกเองบ้าง เช่น เลือกเสื้อหรือเลือกเกม ไม่ต้องคุมทุกขั้น');
+  if(v('per')<45)o.push(N?'สั่งทีละข้อ ชัดๆ เป็นรูปธรรม เช่น "เก็บบล็อกใส่กล่องแดง" แทน "เก็บห้องให้เรียบร้อย"':'แบ่งงานเป็นขั้นสั้นๆ แล้วชมความพยายาม ไม่ใช่แค่ผลงาน');
+  if(v('act')>=65)o.push('ให้'+kn+'ได้ขยับตัวก่อนนั่งทำ Worksheet หรือฟังนิทาน');
+  if(E&&v('sen')>=65)o.push(kn+'ไวต่อเสียงและสิ่งรอบตัว พูดเสียงเบาลง และคุยเรื่องสำคัญในที่เงียบ');
+ }
+ o.push(Tt?'ชมให้ชัดว่า'+kn+'ทำอะไรดี เช่น "หนูรอคิวได้เก่งมาก" มากกว่าชี้จุดที่ต้องแก้':'ตั้งกฎบ้านสั้นๆ ไม่กี่ข้อ แล้วทำให้เหมือนเดิมทุกวัน ใจดีและหนักแน่นไปพร้อมกัน');
+ if(o.length<3)o.push(E?'ชวน'+kn+'ทำกิจกรรมใหม่ๆ ด้วยกัน แต่เว้นช่วงเงียบให้พักด้วย':'ใช้จุดแข็งของคุณ คือเวลาสงบๆ อ่านนิทานหรือต่อบล็อกด้วยกันแบบไม่เร่ง');
+ return o.slice(0,3)}
+function pairTips(a,b,an,bn){a=L4(a);b=L4(b);if(!a||!b)return [];an=an||'คนแรก';bn=bn||'อีกคน';var o=[],who=function(i,ch){return a[i]===ch?an:bn};
+ if(a[0]!==b[0])o.push(who(0,'E')+' (ชอบคิดออกเสียง) ให้เวลา'+who(0,'I')+'คิดก่อนตอบ เรื่องสำคัญคุยตอนลูกหลับ ไม่ต้องตัดสินใจทันที');
+ if(a[1]!==b[1])o.push(who(1,'N')+'เล่าภาพรวมและเป้าหมาย '+who(1,'S')+'ช่วยลงรายละเอียดว่าทำอะไรวันไหน แบ่งบทบาทให้ชัด');
+ if(a[2]!==b[2])o.push(who(2,'T')+'รับความรู้สึกของ'+who(2,'F')+'ก่อนเสนอทางแก้ ส่วน'+who(2,'F')+'บอกสิ่งที่ต้องการตรงๆ ไม่ต้องให้อีกฝ่ายเดา');
+ if(a[3]!==b[3])o.push('ตกลงกฎบ้าน 3 ข้อร่วมกัน เช่น เวลานอน เวลาจอ ขนม '+who(3,'J')+'ดูแลตาราง '+who(3,'P')+'ดูแลเวลาเล่นอิสระ');
+ if(a[2]===b[2])o.push(a[2]==='T'?'ทั้งคู่ใช้เหตุผลเก่ง อย่าลืมชมลูกและชมกันเองให้ได้ยิน':'ทั้งคู่ใจดี ตกลงกันให้ชัดว่าใครเป็นคนพูดเรื่องกฎ จะได้ไม่ใจอ่อนทั้งคู่');
+ if(a[3]===b[3])o.push(a[3]==='J'?'ทั้งคู่ชอบวางแผน เผื่อเวลาเล่นอิสระให้ลูกบ้าง':'ทั้งคู่ยืดหยุ่น ตั้งกิจวัตรหลัก 2-3 อย่างให้ลูกทำเหมือนเดิมทุกวัน');
+ o=o.slice(0,3);o.push('ถ้าเห็นไม่ตรงกัน คุยกันลับหลังลูก ต่อหน้าลูกพูดเป็นทีมเดียวกัน');
+ return o}
+return {kid:kidTips,pair:pairTips,type:L4}})();
+var INNR_URL='https://natchanontitle-cloud.github.io/MBTI-TT/';
+var TALK_Q=/สื่อสาร|คุยกับลูก|คุยกันในบ้าน|พ่อกับแม่|พ่อแม่คุย|type ?พ่อแม่|ทะเลาะ|เข้าใจลูก|communicat|talk (to|with) (my )?(child|kid|partner)/i;
+function readTypes(q){var out=[],re=/(พ่อ|แม่|ดาด|มัม|dad|mom|mum)?\s*(?:เป็น|is)?\s*\b([EIei][SNsn][TFtf][JPjp])\b/g,m;
+  while((m=re.exec(q))&&out.length<2){var t=m[2].toUpperCase(),w=m[1]||'';var who=/พ่อ|dad/i.test(w)?'พ่อ':/แม่|mom|mum|มัม/i.test(w)?'แม่':'';out.push({t:t,who:who})}return out}
+function talkReply(){var ps=slots.ptypes,k=slots.temper,kn='น้อง',lines=[];
+  ps.forEach(function(p,i){var nm=p.who||('คนที่เป็น '+p.t);lines.push('👤 '+(p.who?p.who+' ('+p.t+')':nm)+' คุยกับ'+kn+':');TALK.kid(p.t,k,kn).forEach(function(x){lines.push('• '+x)})});
+  if(ps.length>1){var an=ps[0].who||('คนที่เป็น '+ps[0].t),bn=ps[1].who||('คนที่เป็น '+ps[1].t);if(an===bn){an='คนที่เป็น '+ps[0].t;bn='คนที่เป็น '+ps[1].t}
+    lines.push('');lines.push('💞 '+an+' กับ'+bn+' ('+ps[0].t+' × '+ps[1].t+'):');TALK.pair(ps[0].t,ps[1].t,an,bn).forEach(function(x){lines.push('• '+x)})}
+  if(!k)lines.push('\nถ้าให้'+kn+'ทำ INNR16 โหมดลูกก่อน ครูจะปรับคำแนะนำให้ตรงนิสัยของ'+kn+'มากขึ้นค่ะ');
+  return lines.join('\n')}
 var URGENT=/ทำร้ายตัวเอง|อยากตาย|ฆ่าตัวตาย|ชัก|หายใจไม่ออก|ถูกทำร้าย|self.?harm|suicid|seizure/i;
 
 /* ---------- tool: candidates from the shop catalog ---------- */
@@ -114,27 +161,33 @@ function candidates(n){
   pool.forEach(function(x){if(out.length>=n)return;var p=x.p;if(slots.type&&p.type!==slots.type)return;
     if(!slots.type&&p.type==='worksheet'&&out.filter(function(y){return y.p.type==='worksheet'}).length>=1)return;
     var ser=p.sku.replace(/\s*\d+$/,'');if(seen[ser])return;seen[ser]=1;out.push(x)});
+  /* never recommend 0: relax the series rule, then the type the parent asked for */
+  function fill(ok){pool.forEach(function(x){if(out.length>=n||out.indexOf(x)>=0||!ok(x))return;out.push(x)})}
+  fill(function(x){return !slots.type||x.p.type===slots.type});
+  if(out.length<Math.min(n,3))fill(function(){return true});
   return out}
 function nm(p){return th()?(p.name_th||p.name):(p.name||p.name_th)}
 
 /* ---------- reply on rules (also the fallback when the LLM is not reachable) ---------- */
 function kidWord(){return slots.g==='b'?T('your son','น้องผู้ชาย'):slots.g==='g'?T('your daughter','น้องผู้หญิง'):T('your child','น้อง')}
 function ageTxt(){var y=Math.floor(slots.age),h=slots.age-y>=0.25;return th()?(y?y+' ขวบ':'ไม่ถึงขวบ')+(h&&y?'ครึ่ง':''):(h?y+'½':y)+' years old'}
-var START=function(){return site==='innr'?[T('Pick for me from the result','เลือกให้เลยตามผลนิสัย'),T('Gift ideas','หาของขวัญ'),T('Focus','อยากฝึกสมาธิ'),T('Courses & prices','คอร์สเรียนและราคา')]:
+var START=function(){return site==='innr'?[T('Pick for me from the result','เลือกให้เลยตามผลนิสัย'),T('Gift ideas','หาของขวัญ'),T('Focus','อยากฝึกสมาธิ'),T('How to talk with my child','คุยกับลูกตาม type พ่อแม่'),T('Courses & prices','คอร์สเรียนและราคา')]:
   site==='test'?[T('Pick for me from the result','เลือกให้เลยตามผลประเมิน'),T('Books only','ขอแบบหนังสือ'),T('Board games','ขอแบบบอร์ดเกม'),T('Courses & prices','คอร์สเรียนและราคา')]:
   [T('Can\'t sit still','ลูกซน นั่งไม่ติด'),T('Shy, does not talk much','ลูกขี้อาย ไม่กล้าพูด'),T('Practise math','อยากฝึกคณิต'),T('Custom worksheet for my child','ขอ Worksheet เฉพาะลูก'),T('Courses & prices','คอร์สเรียนและราคา')]};
 var AGES=function(){return th()?['ต่ำกว่า 2 ขวบ','2 ขวบ','3 ขวบ','4 ขวบ','5 ขวบ','6 ขวบ','7–9 ขวบ','10 ขวบขึ้นไป']:['under 2','2 years','3 years','4 years','5 years','6 years','7-9 years','10+ years']};
 var GOALS=function(){return th()?['สมาธิ','อารมณ์และการเข้าหาเพื่อน','ภาษาและการพูด','คณิตและตรรกะ','ความคิดสร้างสรรค์','กล้ามเนื้อมือ','รอบด้าน']:['focus','feelings and friends','speaking and language','math and logic','creativity','fine motor','all-round']};
-var DONE=function(){return th()?['ขอแบบหนังสือ','ขอแบบบอร์ดเกม','ขอ Worksheet เฉพาะลูก','คอร์สเรียนและราคา','ถามเรื่องใหม่']:['books','board games','Custom worksheet for my child','Courses & prices','start over']};
+var DONE=function(){return th()?['ขอแบบหนังสือ','ขอแบบบอร์ดเกม','ขอ Worksheet เฉพาะลูก','คอร์สเรียนและราคา','คุยกับลูกตาม type พ่อแม่','ถามเรื่องใหม่']:['books','board games','Custom worksheet for my child','Courses & prices','start over']};
 function ruleReply(need){
   if(need==='like')return {reply:T('What does your child love? I will ask the teacher to use it as the pictures, e.g. dinosaurs, space, heroes, animals.','น้องชอบอะไรคะ ครูจะใช้เป็นภาพในเกมให้น้องอยากทำ เช่น ไดโนเสาร์ อวกาศ ฮีโร่ สัตว์'),chips:th()?['ซูเปอร์ฮีโร่','ไดโนเสาร์','อวกาศ','สัตว์','รถ','ขนม']:['heroes','dinosaurs','space','animals','cars','snacks'],skus:[]};
-  if(need==='age')return {reply:(slots.skills.length?T('Got it, I can help. ','เข้าใจค่ะ ครูช่วยเลือกให้ได้ '):T('Happy to help. ','ยินดีช่วยค่ะ '))+T('How old is your child? Each toy suits a different age.','ขอทราบอายุของลูกก่อนนะคะ ของเล่นแต่ละชิ้นเหมาะกับวัยต่างกันค่ะ'),chips:AGES(),skus:[]};
+  if(need==='age')return {reply:(concernText()?concernText()+'\n':'')+(slots.skills.length?T('Got it, I can help. ','เข้าใจค่ะ ครูช่วยเลือกให้ได้ '):T('Happy to help. ','ยินดีช่วยค่ะ '))+T('How old is your child? Each toy suits a different age.','ขอทราบอายุของลูกก่อนนะคะ ของเล่นแต่ละชิ้นเหมาะกับวัยต่างกันค่ะ'),chips:AGES(),skus:[]};
   if(need==='goal')return {reply:T('What would you like '+kidWord()+' ('+ageTxt()+') to get better at? Tap one or tell me in your own words.',kidWord()+' '+ageTxt()+' ตอนนี้อยากให้ลูกเก่งขึ้นเรื่องไหนเป็นพิเศษคะ เลือกได้เลย หรือพิมพ์เล่าก็ได้ค่ะ'),chips:GOALS(),skus:[]};
-  var c=candidates(3),why=slots.skills.length?slots.skills.map(function(k){return SKN[k][th()?1:0]}).join(T(' and ',' และ ')):'';
-  var basis=slots.fromTest?T(' Based on the test result, the areas to support are '+why+'.',' จากผลประเมิน ด้านที่ควรเสริมคือ'+why+' ค่ะ'):
-    (slots.temper&&!slots.skills.length)?T(' I matched them to your child\'s play style from INNR16.',' ครูเลือกให้เข้ากับนิสัยการเล่นของน้องจากผล INNR16 ค่ะ'):why?T(' To build '+why+'.',' เพื่อเสริม'+why+' ค่ะ'):'';
-  return {reply:T('For '+kidWord()+' ('+ageTxt()+') I suggest these '+c.length+'.'+basis+' Play together about 15 minutes a day.',
-    'สำหรับ'+kidWord()+' '+ageTxt()+' ครูแนะนำ '+c.length+' ชิ้นนี้ค่ะ'+basis+' เล่นด้วยกันวันละ 15 นาทีจะเห็นผลดีที่สุดค่ะ'),chips:DONE(),skus:c.map(function(x){return x.p.sku}),c:c}}
+  var c=candidates(3);if(!c.length)return {reply:T('I could not load the shop list just now. Tap below and the teacher will pick for you in chat.','ตอนนี้ครูยังโหลดรายการสินค้าไม่ได้ กดปุ่มด้านล่าง แล้วครูจะเลือกให้ทางแชทนะคะ'),chips:DONE(),skus:[],c:[],extra:'<div class="tskai-btns" style="margin-top:8px"><a href="'+esc(orderLink(T('Please help me pick toys for my '+ageTxt()+' child','ช่วยเลือกของเล่นให้ลูก '+ageTxt()+' หน่อยค่ะ')))+'" target="_blank" rel="noopener">'+esc(T('Ask the teacher','ถามครูทางแชท'))+'</a></div>'};
+  var why=slots.skills.length?slots.skills.map(function(k){return SKN[k][th()?1:0]}).join(T(' and ',' และ ')):'';
+  var basis=slots.fromTest?T('From the test result, the areas to build are '+why+'.','จากผลประเมิน ด้านที่ควรเสริมคือ'+why):
+    (slots.temper&&!slots.skills.length)?T('I matched them to your child\'s play style from INNR16.','เลือกให้เข้ากับนิสัยการเล่นของน้องจากผล INNR16'):why?T('They build '+why+'.','เน้นฝึก'+why):T('They suit this age and build several skills at once.','เหมาะกับวัยนี้และฝึกได้หลายด้านพร้อมกัน');
+  var cn=concernText();
+  return {reply:T('Here are '+c.length+' picks for '+kidWord()+' ('+ageTxt()+'). '+basis+(cn?'\n'+cn:'')+'\nPlaying together about 15 minutes a day is enough.',
+    'ครูเลือกมาให้ '+c.length+' ชิ้น สำหรับ'+kidWord()+'วัย '+ageTxt()+' '+basis+'ค่ะ'+(cn?'\n'+cn:'')+'\nเล่นด้วยกันวันละ 15 นาทีก็พอค่ะ'),chips:DONE(),skus:c.map(function(x){return x.p.sku}),c:c}}
 
 /* ---------- LLM through the shop's Apps Script (optional) ---------- */
 var aiOff=false;
@@ -144,7 +197,7 @@ function askLLM(need,cands){
   var u=apiUrl();if(aiOff||!u)return Promise.reject(new Error('off'));
   var body={action:'chat',site:site,lang:lang(),need:need,
     courses:COURSES.map(function(c){return {name:c[th()?'th':'en'],sessions:c.n,priceTHB:c.price}}),
-    known:{age:slots.age,focus:slots.skills,allRound:slots.all,gift:slots.gift,type:slots.type,kidWord:kidWord(),temper:slots.temper,fromTest:slots.fromTest},
+    known:{concerns:slots.notes,age:slots.age,focus:slots.skills,allRound:slots.all,gift:slots.gift,type:slots.type,kidWord:kidWord(),temper:slots.temper,fromTest:slots.fromTest},
     msgs:hist.slice(-8),
     cands:cands.map(function(x){return {sku:x.p.sku,name:nm(x.p),type:x.p.type,age:x.f.a+'-'+x.f.b,skills:x.why||[]}})};
   var ctl=window.AbortController?new AbortController():null,tm=setTimeout(function(){if(ctl)ctl.abort()},20000);
@@ -191,7 +244,7 @@ function build(){
   if(fab)return;
   var st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
   fab=document.createElement('button');fab.type='button';fab.id='tskai-fab';fab.setAttribute('aria-haspopup','dialog');fab.setAttribute('aria-expanded','false');
-  fab.innerHTML='<span class="tskai-dot" aria-hidden="true">🐣</span><span>'+esc(T('Ask Tiny Smart','ถามTiny Smart'))+'</span>';
+  fab.innerHTML='<span class="tskai-dot" aria-hidden="true">🐣</span><span>'+esc(T('Ask Tiny Smart','ถาม Tiny Smart'))+'</span>';
   if(document.getElementById('cartbtn'))fab.classList.add('up');
   fab.onclick=function(){box.hidden?open():close()};
   box=document.createElement('section');box.id='tskai';box.hidden=true;box.setAttribute('role','dialog');box.setAttribute('aria-label',T('Tiny Smart chat','แชทTiny Smart'));
@@ -245,6 +298,10 @@ function send(q){q=String(q||'').trim().slice(0,400);if(!q||busy)return;
   add('u',q);inEl.value='';chips([]);
   if(URGENT.test(q)){add('b',T('This sounds urgent. If your child is in danger call 1669 now. For mental-health support in Thailand call 1323 (24 hours). Please also see a doctor.','เรื่องนี้สำคัญมากค่ะ ถ้าน้องอยู่ในอันตรายโทร 1669 ทันที ถ้าต้องการคนรับฟังเรื่องสุขภาพจิตโทร 1323 ได้ตลอด 24 ชั่วโมง และควรพาน้องไปพบแพทย์นะคะ'));chips(DONE());return}
   if(COURSE_Q.test(q)||/คอร์สเรียนและราคา|Courses & prices/.test(q)){var cr=courseReply(q);add('b',cr.reply,null,cr.extra);chips(DONE());return}
+  if(TALK_Q.test(q)||slots.talk||(/[EIei][SNsn][TFtf][JPjp]/.test(q)&&/พ่อ|แม่|ลูก|dad|mom/i.test(q))){var tp=readTypes(q);slots.talk=true;if(tp.length)slots.ptypes=tp;
+    if(!slots.ptypes||!slots.ptypes.length){add('b',T('Happy to help. Which INNR16 type are you (and your partner)? Type e.g. "dad ESTJ, mum INFP".','ได้เลยค่ะ ครูจะแนะนำวิธีคุยกับลูก และวิธีคุยกันระหว่างพ่อกับแม่ ตาม type INNR16 ของแต่ละคน พิมพ์ได้เลย เช่น "พ่อ ESTJ แม่ INFP"'),null,
+      '<div class="tskai-btns" style="margin-top:8px"><a href="'+esc(INNR_URL)+'" target="_blank" rel="noopener">'+esc(T('Don\'t know yet? Take INNR16','ยังไม่รู้ type ไปทำ INNR16'))+'</a></div>');slots.talk=true;chips([]);return}
+    add('b',talkReply());slots.talk=false;slots.ptypes=null;chips(DONE());return}
   if(readSlots(q)==='reset'){add('b',T('Sure. Tell me about your child, or tap below.','ได้เลยค่ะ เล่าเรื่องลูกมาได้เลย หรือเลือกด้านล่างค่ะ'));chips(START());return}
   var need=missing();
   if(slots.ws&&!need){busy=true;var wq=add('b',T('Sending your request…','กำลังส่งคำขอ…'));hist.pop();
@@ -263,9 +320,9 @@ function send(q){q=String(q||'').trim().slice(0,400);if(!q||busy)return;
     if(!need&&!pick.length)pick=rule.c||[];
     return {reply:j.reply.slice(0,700),cards:pick}})
   .catch(function(){return {reply:rule.reply,cards:rule.c||[]}})
-  .then(function(o){w.remove();add('b',o.reply,o.cards);chips(rule.chips);busy=false;setEng()})}
+  .then(function(o){w.remove();add('b',o.reply,o.cards,(!o.cards||!o.cards.length)?rule.extra:null);chips(rule.chips);busy=false;setEng()})}
 
-window.TSK_AI={open:open,close:close,site:site,seen:seen};
+window.TSK_AI={open:open,close:close,site:site,seen:seen,ask:function(q){open();setTimeout(function(){send(q)},120)}};
 function start(){build();if(R.last)try{seen(R.last.el,R.last.o)}catch(e){}}
 if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
 if(/(^|#)ai\b/.test(location.hash))setTimeout(function(){open()},300);
