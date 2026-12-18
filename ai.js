@@ -1,4 +1,4 @@
-/* Tiny Step Kids shared AI helper (ai.js): the "ครูลูกปัท AI" chat that sits inside every main site.
+/* Tiny Step Kids shared AI helper (ai.js): the "Tiny Smart" chat that sits inside every main site.
  * recs.js loads this file by itself, so the shop (Tinystepkids-krulukpad), the developmental test (Tinysteptest)
  * and INNR16 (MBTI-TT) all get the same chat. Set window.TSK_AI_OFF=true before recs.js to turn it off on a page.
  *
@@ -45,7 +45,7 @@ function fromCtx(){
 /* small button under the result's shop picks: "ask the AI" */
 function invite(el){if(!el||el.querySelector('.tskai-inv'))return;
   var b=document.createElement('button');b.type='button';b.className='tskai-inv';
-  b.innerHTML='💬 '+esc(T('Ask Kru Lukpad AI which one fits best','ถามครูลูกปัท AI ว่าชิ้นไหนเหมาะกับลูกที่สุด'));
+  b.innerHTML='💬 '+esc(T('Ask Tiny Smart which one fits best','ถามTiny Smart ว่าชิ้นไหนเหมาะกับลูกที่สุด'));
   b.onclick=function(){open(true)};el.appendChild(b)}
 
 /* ---------- slots: what the chat still needs ---------- */
@@ -85,6 +85,22 @@ function sendRequest(){var code=reqCode(),u=apiUrl();
   var p=u?fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(j){if(!j||!j.ok)throw new Error('no');return true}):Promise.reject(new Error('noapi'));
   return p.then(function(){return {code:code,saved:true}},function(){return {code:code,saved:false}})}
 function orderLink(text){var o=(window.TSK_SHOP&&TSK_SHOP.order)||'https://m.me/tinystepkidsbykrulukpad';return o+(o.indexOf('?')<0?'?':'&')+'text='+encodeURIComponent(text)}
+/* courses with Kru Lukpad (prices set by the shop; keep in sync with CONTRACT.md) */
+var COURSES=[{k:'consult',th:'ปรึกษาครูลูกปัท 1 ชั่วโมงครึ่ง',en:'Consultation with Kru Lukpad, 1.5 hours',n:1,price:2000},
+  {k:'group',th:'คอร์สกลุ่ม 15 ครั้ง (กลุ่มละไม่เกิน 3 คน)',en:'Group course, 15 sessions (max 3 children)',n:15,price:16500},
+  {k:'solo',th:'คอร์สเดี่ยว 15 ครั้ง',en:'One-to-one course, 15 sessions',n:15,price:22500}];
+var COURSE_Q=/คอร์ส|course|ปรึกษา|consult|ค่าเรียน|เรียนกับครู|เรียนพิเศษ|class|lesson|session|จองเรียน|ราคาเรียน/i;
+function bht(n){return n.toLocaleString('en-US')+(th()?' บาท':' baht')}
+function courseList(){return COURSES.map(function(c){return '• '+c[th()?'th':'en']+' '+bht(c.price)+(c.n>1?T(' (about '+bht(Math.round(c.price/c.n))+' per session)',' (เฉลี่ยครั้งละ '+bht(Math.round(c.price/c.n))+')'):'')}).join('\n')}
+function courseReply(q){var pick=/กลุ่ม|group/i.test(q)?'group':/เดี่ยว|solo|one.?to.?one|ตัวต่อตัว/i.test(q)?'solo':/ปรึกษา|consult/i.test(q)?'consult':'';
+  var head=T('Here are the courses with Kru Lukpad:','คอร์สกับครูลูกปัทมีแบบนี้ค่ะ');
+  var tip=pick==='group'?T('Group classes help children practise sharing and taking turns.','คอร์สกลุ่มช่วยให้น้องได้ฝึกรอคอย แบ่งปัน และเล่นกับเพื่อนค่ะ'):
+    pick==='solo'?T('One-to-one lets the teacher plan every session around your child.','คอร์สเดี่ยวครูวางแผนทุกครั้งให้ตรงกับน้องคนเดียวค่ะ'):
+    T('Not sure which one? Start with a consultation and the teacher will suggest the right course.','ถ้ายังไม่แน่ใจ เริ่มจากปรึกษาครูก่อน ครูจะช่วยแนะนำคอร์สที่เหมาะกับน้องค่ะ');
+  var c=COURSES.filter(function(x){return x.k===pick})[0];
+  var msg=c?T('I would like to book: '+c.en+' ('+bht(c.price)+')','สนใจจอง '+c.th+' '+bht(c.price)+' ค่ะ'):T('I would like to ask about courses with Kru Lukpad','สนใจสอบถามคอร์สเรียนกับครูลูกปัทค่ะ');
+  return {reply:head+'\n'+courseList()+'\n'+tip+T(' Tap below to book or ask about times in chat.',' กดปุ่มด้านล่างเพื่อจองหรือสอบถามวันเวลาทางแชทได้เลยค่ะ'),
+    extra:'<div class="tskai-btns" style="margin-top:8px"><a href="'+esc(orderLink(msg))+'" target="_blank" rel="noopener">'+esc(c?T('Book this course','จองคอร์สนี้'):T('Book / ask in chat','จอง / สอบถามทางแชท'))+'</a></div>'}}
 var URGENT=/ทำร้ายตัวเอง|อยากตาย|ฆ่าตัวตาย|ชัก|หายใจไม่ออก|ถูกทำร้าย|self.?harm|suicid|seizure/i;
 
 /* ---------- tool: candidates from the shop catalog ---------- */
@@ -104,12 +120,12 @@ function nm(p){return th()?(p.name_th||p.name):(p.name||p.name_th)}
 /* ---------- reply on rules (also the fallback when the LLM is not reachable) ---------- */
 function kidWord(){return slots.g==='b'?T('your son','น้องผู้ชาย'):slots.g==='g'?T('your daughter','น้องผู้หญิง'):T('your child','น้อง')}
 function ageTxt(){var y=Math.floor(slots.age),h=slots.age-y>=0.25;return th()?(y?y+' ขวบ':'ไม่ถึงขวบ')+(h&&y?'ครึ่ง':''):(h?y+'½':y)+' years old'}
-var START=function(){return site==='innr'?[T('Pick for me from the result','เลือกให้เลยตามผลนิสัย'),T('Gift ideas','หาของขวัญ'),T('Focus','อยากฝึกสมาธิ')]:
-  site==='test'?[T('Pick for me from the result','เลือกให้เลยตามผลประเมิน'),T('Books only','ขอแบบหนังสือ'),T('Board games','ขอแบบบอร์ดเกม')]:
-  [T('Can\'t sit still','ลูกซน นั่งไม่ติด'),T('Shy, does not talk much','ลูกขี้อาย ไม่กล้าพูด'),T('Practise math','อยากฝึกคณิต'),T('Custom worksheet for my child','ขอ Worksheet เฉพาะลูก')]};
+var START=function(){return site==='innr'?[T('Pick for me from the result','เลือกให้เลยตามผลนิสัย'),T('Gift ideas','หาของขวัญ'),T('Focus','อยากฝึกสมาธิ'),T('Courses & prices','คอร์สเรียนและราคา')]:
+  site==='test'?[T('Pick for me from the result','เลือกให้เลยตามผลประเมิน'),T('Books only','ขอแบบหนังสือ'),T('Board games','ขอแบบบอร์ดเกม'),T('Courses & prices','คอร์สเรียนและราคา')]:
+  [T('Can\'t sit still','ลูกซน นั่งไม่ติด'),T('Shy, does not talk much','ลูกขี้อาย ไม่กล้าพูด'),T('Practise math','อยากฝึกคณิต'),T('Custom worksheet for my child','ขอ Worksheet เฉพาะลูก'),T('Courses & prices','คอร์สเรียนและราคา')]};
 var AGES=function(){return th()?['ต่ำกว่า 2 ขวบ','2 ขวบ','3 ขวบ','4 ขวบ','5 ขวบ','6 ขวบ','7–9 ขวบ','10 ขวบขึ้นไป']:['under 2','2 years','3 years','4 years','5 years','6 years','7-9 years','10+ years']};
 var GOALS=function(){return th()?['สมาธิ','อารมณ์และการเข้าหาเพื่อน','ภาษาและการพูด','คณิตและตรรกะ','ความคิดสร้างสรรค์','กล้ามเนื้อมือ','รอบด้าน']:['focus','feelings and friends','speaking and language','math and logic','creativity','fine motor','all-round']};
-var DONE=function(){return th()?['ขอแบบหนังสือ','ขอแบบบอร์ดเกม','ขอ Worksheet เฉพาะลูก','ถามเรื่องใหม่']:['books','board games','Custom worksheet for my child','start over']};
+var DONE=function(){return th()?['ขอแบบหนังสือ','ขอแบบบอร์ดเกม','ขอ Worksheet เฉพาะลูก','คอร์สเรียนและราคา','ถามเรื่องใหม่']:['books','board games','Custom worksheet for my child','Courses & prices','start over']};
 function ruleReply(need){
   if(need==='like')return {reply:T('What does your child love? I will ask the teacher to use it as the pictures, e.g. dinosaurs, space, heroes, animals.','น้องชอบอะไรคะ ครูจะใช้เป็นภาพในเกมให้น้องอยากทำ เช่น ไดโนเสาร์ อวกาศ ฮีโร่ สัตว์'),chips:th()?['ซูเปอร์ฮีโร่','ไดโนเสาร์','อวกาศ','สัตว์','รถ','ขนม']:['heroes','dinosaurs','space','animals','cars','snacks'],skus:[]};
   if(need==='age')return {reply:(slots.skills.length?T('Got it, I can help. ','เข้าใจค่ะ ครูช่วยเลือกให้ได้ '):T('Happy to help. ','ยินดีช่วยค่ะ '))+T('How old is your child? Each toy suits a different age.','ขอทราบอายุของลูกก่อนนะคะ ของเล่นแต่ละชิ้นเหมาะกับวัยต่างกันค่ะ'),chips:AGES(),skus:[]};
@@ -127,6 +143,7 @@ function engine(){return !aiOff&&apiUrl()?'llm':'rules'}
 function askLLM(need,cands){
   var u=apiUrl();if(aiOff||!u)return Promise.reject(new Error('off'));
   var body={action:'chat',site:site,lang:lang(),need:need,
+    courses:COURSES.map(function(c){return {name:c[th()?'th':'en'],sessions:c.n,priceTHB:c.price}}),
     known:{age:slots.age,focus:slots.skills,allRound:slots.all,gift:slots.gift,type:slots.type,kidWord:kidWord(),temper:slots.temper,fromTest:slots.fromTest},
     msgs:hist.slice(-8),
     cands:cands.map(function(x){return {sku:x.p.sku,name:nm(x.p),type:x.p.type,age:x.f.a+'-'+x.f.b,skills:x.why||[]}})};
@@ -174,11 +191,11 @@ function build(){
   if(fab)return;
   var st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
   fab=document.createElement('button');fab.type='button';fab.id='tskai-fab';fab.setAttribute('aria-haspopup','dialog');fab.setAttribute('aria-expanded','false');
-  fab.innerHTML='<span class="tskai-dot" aria-hidden="true">🐣</span><span>'+esc(T('Ask Kru Lukpad AI','ถามครูลูกปัท AI'))+'</span>';
+  fab.innerHTML='<span class="tskai-dot" aria-hidden="true">🐣</span><span>'+esc(T('Ask Tiny Smart','ถามTiny Smart'))+'</span>';
   if(document.getElementById('cartbtn'))fab.classList.add('up');
   fab.onclick=function(){box.hidden?open():close()};
-  box=document.createElement('section');box.id='tskai';box.hidden=true;box.setAttribute('role','dialog');box.setAttribute('aria-label',T('Kru Lukpad AI chat','แชทครูลูกปัท AI'));
-  box.innerHTML='<div class="tskai-h"><span class="tskai-dot" style="width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:20px">🐣</span><div><b>'+esc(T('Kru Lukpad AI','ครูลูกปัท AI'))+'</b><small class="tskai-e"></small></div><button type="button" class="tskai-x" aria-label="'+esc(T('Close','ปิด'))+'">×</button></div>'+
+  box=document.createElement('section');box.id='tskai';box.hidden=true;box.setAttribute('role','dialog');box.setAttribute('aria-label',T('Tiny Smart chat','แชทTiny Smart'));
+  box.innerHTML='<div class="tskai-h"><span class="tskai-dot" style="width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:20px">🐣</span><div><b>'+esc(T('Tiny Smart','Tiny Smart'))+'</b><small class="tskai-e"></small></div><button type="button" class="tskai-x" aria-label="'+esc(T('Close','ปิด'))+'">×</button></div>'+
     '<div class="tskai-log" aria-live="polite"></div><div class="tskai-q"></div>'+
     '<form><input type="text" maxlength="400" autocomplete="off" placeholder="'+esc(T('Tell me about your child…','เล่าเรื่องลูกให้ครูฟัง…'))+'" aria-label="'+esc(T('Message','ข้อความ'))+'"><button type="submit">'+esc(T('Send','ส่ง'))+'</button></form>'+
     '<div class="tskai-n">'+esc(T('Please don\'t type real names or phone numbers. AI suggestions are a guide, not a diagnosis.','ไม่ต้องพิมพ์ชื่อจริงหรือเบอร์โทร คำแนะนำของ AI เป็นแนวทาง ไม่ใช่การวินิจฉัย'))+'</div>';
@@ -215,9 +232,9 @@ function setEng(){box.querySelector('.tskai-e').textContent=engine()==='llm'?T('
 function greet(){
   fromCtx();
   var f=slots.skills.map(function(k){return SKN[k][th()?1:0]}).join(T(' and ',' และ '));
-  if(site==='test'&&slots.fromTest){add('b',T('Hi, I\'m Kru Lukpad AI. I can see your child\'s test result. The areas to support most are '+f+'. Shall I pick toys and books for that?','สวัสดีค่ะ ครูลูกปัท AI ค่ะ ครูเห็นผลประเมินของน้องแล้ว ด้านที่ควรเสริมมากที่สุดคือ'+f+' ให้ครูเลือกของเล่นและหนังสือที่ช่วยด้านนี้ไหมคะ'));chips(START())}
-  else if(site==='innr'&&slots.temper){add('b',T('Hi, I\'m Kru Lukpad AI. I can see your child\'s INNR16 play style. Shall I pick toys that suit how they like to play?','สวัสดีค่ะ ครูลูกปัท AI ค่ะ ครูเห็นผลนิสัยการเล่นของน้องจาก INNR16 แล้ว ให้ครูเลือกของเล่นที่เข้ากับนิสัยน้องไหมคะ'));chips(START())}
-  else{add('b',T('Hi, I\'m Kru Lukpad AI. Tell me your child\'s age and what you\'d like them to get better at, and I\'ll pick toys, books and Worksheets from the shop.','สวัสดีค่ะ ครูลูกปัท AI ค่ะ เล่าเรื่องลูกให้ครูฟังได้เลย เช่น อายุ และเรื่องที่อยากให้ลูกเก่งขึ้น ครูจะเลือกของเล่น หนังสือ และ Worksheet จากร้านให้ค่ะ'));chips(START())}
+  if(site==='test'&&slots.fromTest){add('b',T('Hi, I\'m Tiny Smart, Kru Lukpad\'s helper. I can see your child\'s test result. The areas to support most are '+f+'. Shall I pick toys and books for that?','สวัสดีค่ะ Tiny Smart ผู้ช่วยของครูลูกปัทค่ะ ครูเห็นผลประเมินของน้องแล้ว ด้านที่ควรเสริมมากที่สุดคือ'+f+' ให้ครูเลือกของเล่นและหนังสือที่ช่วยด้านนี้ไหมคะ'));chips(START())}
+  else if(site==='innr'&&slots.temper){add('b',T('Hi, I\'m Tiny Smart, Kru Lukpad\'s helper. I can see your child\'s INNR16 play style. Shall I pick toys that suit how they like to play?','สวัสดีค่ะ Tiny Smart ผู้ช่วยของครูลูกปัทค่ะ ครูเห็นผลนิสัยการเล่นของน้องจาก INNR16 แล้ว ให้ครูเลือกของเล่นที่เข้ากับนิสัยน้องไหมคะ'));chips(START())}
+  else{add('b',T('Hi, I\'m Tiny Smart, Kru Lukpad\'s helper. Tell me your child\'s age and what you\'d like them to get better at, and I\'ll pick toys, books and Worksheets from the shop.','สวัสดีค่ะ Tiny Smart ผู้ช่วยของครูลูกปัทค่ะ เล่าเรื่องลูกให้ครูฟังได้เลย เช่น อายุ และเรื่องที่อยากให้ลูกเก่งขึ้น ครูจะเลือกของเล่น หนังสือ และ Worksheet จากร้านให้ค่ะ'));chips(START())}
 }
 function open(fromInvite){build();box.hidden=false;document.body.classList.add('tskai-on');fab.setAttribute('aria-expanded','true');setEng();
   if(!hist.length){greet();badge()}
@@ -227,6 +244,7 @@ function close(){if(!box)return;box.hidden=true;document.body.classList.remove('
 function send(q){q=String(q||'').trim().slice(0,400);if(!q||busy)return;
   add('u',q);inEl.value='';chips([]);
   if(URGENT.test(q)){add('b',T('This sounds urgent. If your child is in danger call 1669 now. For mental-health support in Thailand call 1323 (24 hours). Please also see a doctor.','เรื่องนี้สำคัญมากค่ะ ถ้าน้องอยู่ในอันตรายโทร 1669 ทันที ถ้าต้องการคนรับฟังเรื่องสุขภาพจิตโทร 1323 ได้ตลอด 24 ชั่วโมง และควรพาน้องไปพบแพทย์นะคะ'));chips(DONE());return}
+  if(COURSE_Q.test(q)||/คอร์สเรียนและราคา|Courses & prices/.test(q)){var cr=courseReply(q);add('b',cr.reply,null,cr.extra);chips(DONE());return}
   if(readSlots(q)==='reset'){add('b',T('Sure. Tell me about your child, or tap below.','ได้เลยค่ะ เล่าเรื่องลูกมาได้เลย หรือเลือกด้านล่างค่ะ'));chips(START());return}
   var need=missing();
   if(slots.ws&&!need){busy=true;var wq=add('b',T('Sending your request…','กำลังส่งคำขอ…'));hist.pop();
