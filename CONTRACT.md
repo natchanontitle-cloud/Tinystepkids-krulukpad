@@ -1,6 +1,6 @@
 # ข้อตกลงกลาง Tiny Step Kids (CONTRACT.md)
 
-เวอร์ชัน 1.7 · 19 ธ.ค. 2026
+เวอร์ชัน 1.8 · 19 ธ.ค. 2026
 ที่เก็บ: ไฟล์ `CONTRACT.md` ที่โฟลเดอร์บนสุดของ repo `natchanontitle-cloud/Tinystepkids-krulukpad`
 
 ไฟล์นี้เป็นตัวจริงเพียงชุดเดียว ทุกโปรเจกต์ต้องทำตามไฟล์นี้ ได้แก่ เว็บหลัก แบบประเมิน INNR16 และแอปใบงานกับของเล่น
@@ -161,6 +161,7 @@ TSK1.<ช่วงอายุ>.<act>-<ada>-<emo>-<sen>-<soc>-<per>
 | 1.5 | 2026-12-13 | เพิ่ม Coding & Thinking Lab (`/Tinystep-toy/#lab`) และแท็บ lab_progress ในชีต |
 | 1.6 | 2026-12-14 | เว็บหลักเป็นศูนย์กลาง: ร้านค้า `#shop` จาก `products.js` (102 SKU) และหลังบ้าน `#admin` ที่ลิงก์ไปแอปใบงานด้วย `#adm=` ตะกร้า สั่งซื้อพร้อมที่อยู่และสลิป แท็บชีต `shop_orders` และ `shop_files` วิธีขาย ship/online/free |
 | 1.7 | 2026-12-19 | แชท "ครูลูกปัท AI" (`ai.js` ในเว็บหลัก) ฝังในทุกเว็บที่โหลด `recs.js` อ่านผลที่หน้าแสดงอยู่ แล้วแนะนำสินค้าในร้าน LLM ผ่าน Apps Script action `chat` (ไม่มีรหัสในหน้าเว็บ) ไม่มีก็ใช้โหมดกฎ |
+| 1.8 | 2026-12-19 | ผู้ปกครองขอ Worksheet เฉพาะลูกได้อย่างเดียว (สร้างเองไม่ได้): แชทส่งรหัส `TSKW1.<อายุ>.<ทักษะ>.<ธีม>.<id>` เข้าแท็บ `ws_requests` (action `wsreq`) แอดมินเปิด ตรวจตัวอย่าง อนุมัติในโรงผลิต (`wsreqs`, `setwsreq` ต้องมี ADMIN_KEY) |
 
 ---
 
@@ -184,6 +185,7 @@ This file is the single source of truth shared by four projects: the main websit
   - API keys live in Script Properties only. `ADMIN_KEY` is separate from `SECRET`.
 - **PDPA.** Screening results never leave the assessment page: ADHD, autism, attachment, parent mental health (including the self-harm item) and family functioning. Only TSKD1 and TSK1 codes may leave it. Worrying results route to the team, not the shop. Gift suggestions carry a "not a diagnosis" note. Children never get INNR16 types.
 - **AI helper (v1.7).** `ai.js` (repo root) is the shared "ครูลูกปัท AI" chat. `recs.js` loads it on every page that loads recs.js (shop, Tinysteptest, MBTI-TT); a page can skip it with `window.TSK_AI_OFF=true`. It reads only what the page passed to `TSK_RECS.mount` (skill scores, INNR16 temperament, age) plus `tsk-kid`; screening results never reach it. Code asks for age and goal first, `TSK_RECS.pick` makes the candidate list, and the LLM may only choose from that list. LLM calls go to the shop Apps Script as `{action:'chat',...}` (Script Properties `AI_PUBLIC=on`, `CHAT_PROVIDER`, `CHAT_DAILY_LIMIT`); without it the chat runs on rules. Cards link to `HUB#p=SKU` and write `tsk-cart-v1`.
+- **Worksheet requests (v1.8).** Parents can only request a custom Worksheet; they can never create one. The chat builds `TSKW1.<age>.<skills FM-EF…|ALL>.<theme>.<id>` (no child name) and posts `{action:'wsreq',code,site,note}` (public, daily limit, phone/email stripped) to Sheet tab `ws_requests` (status pending), or hands the code over in Messenger when there is no Apps Script. The admin agent in the Tinystep-toy studio lists the queue (`wsreqs`, ADMIN_KEY), previews the AI draft, and approves or rejects (`setwsreq`). Approval puts the code in the studio's customer box; the admin makes the set and delivers it.
 
 ---
 
