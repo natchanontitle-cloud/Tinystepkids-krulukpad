@@ -170,6 +170,6 @@ function mount(el,o){
   return box;
 }
 window.TSK_RECS={mount:mount,pick:function(o){return pick(o)},guess:guess,getKid:getKid,setKid:setKid,ageMonths:ageMonths,GENDER:true,HUB:HUB};
-/* the shared "ครูลูกปัท AI" chat lives in ai.js; every site that loads recs.js gets it (set window.TSK_AI_OFF=true to skip) */
+/* the shared "Tiny Smart" chat lives in ai.js; every site that loads recs.js gets it (set window.TSK_AI_OFF=true to skip) */
 if(!window.TSK_AI_OFF&&!document.querySelector('script[data-tsk-ai]')){var ai=document.createElement('script');ai.src=HUB+'ai.js';ai.async=true;ai.setAttribute('data-tsk-ai','');(document.head||document.documentElement).appendChild(ai)}
 })();
