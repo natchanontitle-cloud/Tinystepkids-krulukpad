@@ -204,12 +204,13 @@ function aiUrl(){var s=window.TSK_SHOP||{};if(s.ai)return s.ai;try{var c=JSON.pa
 function engine(){return !aiOff&&aiUrl()?'llm':'rules'}
 function askLLM(need,cands,again){
   var u=aiUrl();if(aiOff||!u)return Promise.reject(new Error('off'));
-  var body={action:'chat',site:site,lang:lang(),need:need,
+  var sh=window.TSK_SHOP||{},lc={};try{lc=JSON.parse(ls('tsk-shop-v1')||'{}')||{}}catch(e){}
+  var body={action:'chat',site:site,lang:lang(),need:need,provider:sh.aiProv||lc.aiProv||'',model:sh.aiModel||lc.aiModel||'',
     courses:COURSES.map(function(c){return {name:c[th()?'th':'en'],sessions:c.n,priceTHB:c.price}}),
     known:{concerns:slots.notes,age:slots.age,focus:slots.skills,allRound:slots.all,gift:slots.gift,type:slots.type,kidWord:kidWord(),temper:slots.temper,fromTest:slots.fromTest},
     msgs:hist.slice(-8),
     cands:cands.map(function(x){return {sku:x.p.sku,name:nm(x.p),type:x.p.type,age:x.f.a+'-'+x.f.b,skills:x.why||[]}})};
-  var ctl=window.AbortController?new AbortController():null,tm=setTimeout(function(){if(ctl)ctl.abort()},20000);
+  var ctl=window.AbortController?new AbortController():null,tm=setTimeout(function(){if(ctl)ctl.abort()},30000);
   return fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:ctl&&ctl.signal})
     .then(function(r){return r.json()}).then(function(j){clearTimeout(tm);
       if(!j||j.error||typeof j.reply!=='string'){if(j&&/off|forbidden|unknown|limit/.test(String(j.error)))aiOff=true;throw new Error(j&&j.error||'bad')}
