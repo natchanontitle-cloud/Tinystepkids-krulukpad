@@ -1,6 +1,7 @@
 /* Tiny Steps Kids product catalog. Imported from "PRODUCT SKU.xlsx" (Drive, 14 Dec 2026).
  * price / age / skills are blank on purpose: admin fills them in the back office (#admin).
  * Fields: sku, name, type (book|boardgame|ziplock|worksheet), name_th, price, age_min, age_max (years), skills [FM EF LG LN CR SE], tags [allround|career:*], img, hide */
+window.TSK_SHOP=Object.assign({ai:"https://script.google.com/macros/s/AKfycbzQsgOpA3GHfYYA-6QatWWCeSbDVZudRxk06aE5Sl33GcR8NMCJzFhEr4BP_hzHcJc_/exec"},window.TSK_SHOP||{});
 window.TSK_PRODUCTS=[
   {"sku": "B-H", "name": "Skillbook Home", "type": "book", "img": "img/sku/B-H.webp"},
   {"sku": "B-OCC", "name": "Skillbook Occupation", "type": "book"},

@@ -10,7 +10,7 @@ var TEST='https://natchanontitle-cloud.github.io/Tinysteptest/';
 var INNR='https://natchanontitle-cloud.github.io/MBTI-TT/';
 var ADMIN_H=1064678636; /* same admin login as the worksheet app */
 var KEY='tsk-products-v1', CFGKEY='tsk-shop-v1', CART='tsk-cart-v1', MINE='tsk-myorders-v1';
-var SHOP=Object.assign({order:'https://m.me/tinystepkidsbykrulukpad',api:'',pay:'',line:''},window.TSK_SHOP||{});
+var SHOP=Object.assign({order:'https://m.me/tinystepkidsbykrulukpad',api:'',pay:'',line:'',ai:''},window.TSK_SHOP||{});
 var SK=['FM','EF','LG','LN','CR','SE'];
 var SKN={FM:['Fine motor','กล้ามเนื้อมือ'],EF:['Focus & planning','สมาธิและการวางแผน'],LG:['Logic & math','ตรรกะและคณิต'],LN:['Language','ภาษา'],CR:['Creativity','ความคิดสร้างสรรค์'],SE:['Social & emotional','อารมณ์และสังคม']};
 var TYPES={book:['Books','หนังสือ','📘','#eaf4ff'],boardgame:['Board games','บอร์ดเกม','🎲','#fff4e6'],ziplock:['Play kits','ชุดเกมเล่นมือ','🧩','#eafbf3'],worksheet:['Worksheets','Worksheet','✏️','#f5f0ff']};
@@ -130,7 +130,7 @@ function openCo(step){co.step=step||(cartItems().length?'cart':'mine');co.msg=''
 function closeCo(){$('#co').hidden=true;document.body.style.overflow='';drawShop()}
 function drawCo(){
   var el=$('#co'),items=cartItems(),ship=items.some(function(i){return saleOf(i.p)==='ship'}),unpriced=items.some(function(i){return !i.p.price}),needLogin=items.some(function(i){return saleOf(i.p)==='online'})&&!member();
-  var head='<div class="co-head"><b>'+(co.step==='mine'?T('My orders','คำสั่งซื้อของฉัน'):co.step==='done'?T('Order sent','ส่งคำสั่งซื้อแล้ว'):T('Your cart','ตะกร้าสินค้า'))+'</b><button class="co-x" data-co="close" aria-label="close">✕</button></div>';
+  var head='<div class="co-head"><b>'+(co.step==='mine'?T('My orders','คำสั่งซื้อของฉัน'):co.step==='chat'?T('Almost done','เกือบเสร็จแล้ว'):co.step==='done'?T('Order sent','ส่งคำสั่งซื้อแล้ว'):T('Your cart','ตะกร้าสินค้า'))+'</b><button class="co-x" data-co="close" aria-label="close">✕</button></div>';
   var body='';
   if(co.step==='cart'){
     body=!items.length?'<p class="pempty">'+T('Your cart is empty.','ยังไม่มีสินค้าในตะกร้า')+'</p>':
@@ -150,6 +150,14 @@ function drawCo(){
       '<label class="co-ok"><input type="checkbox" name="ok" required> '+T('I agree that Tiny Steps Kids keeps my name, phone and address to deliver this order.','ยินยอมให้ Tiny Steps Kids เก็บชื่อ เบอร์โทร และที่อยู่ เพื่อจัดส่งคำสั่งซื้อนี้')+'</label>'+
       '<div class="bo-err">'+esc(co.msg)+'</div>'+
       '<button class="co-go"'+(co.busy?' disabled':'')+'>'+(co.busy?T('Sending…','กำลังส่ง…'):T('Place order','ยืนยันสั่งซื้อ'))+'</button></form>');
+  }else if(co.step==='chat'){
+    var lineU=SHOP.line?'https://line.me/R/oaMessage/'+encodeURIComponent(SHOP.line)+'/?'+encodeURIComponent(co.chat):'https://line.me/ti/p/gGR4BdBC1w',
+        fbU=SHOP.order+(SHOP.order.indexOf('?')<0?'?':'&')+'text='+encodeURIComponent(co.chat);
+    body='<div class="co-done"><div style="font-size:40px">📝</div><h3>'+T('One last step: send your order in chat','ขั้นสุดท้าย ส่งรายการนี้ทางแชทค่ะ')+'</h3><p>'+T('Tap LINE or Messenger. The order is copied already, just paste and send. We reply with the price and payment details.','กดปุ่ม LINE หรือ Messenger ด้านล่าง รายการคัดลอกไว้ให้แล้ว วางแล้วกดส่งได้เลย ทีมงานจะแจ้งราคาและเลขบัญชีกลับค่ะ')+'</p>'+
+      '<textarea class="co-chat" readonly rows="7">'+esc(co.chat)+'</textarea>'+
+      '<a class="co-go co-line" href="'+esc(lineU)+'" target="_blank" rel="noopener" data-copyo>💚 '+T('Send in LINE','ส่งทาง LINE')+'</a>'+
+      '<a class="co-go co-fb" href="'+esc(fbU)+'" target="_blank" rel="noopener" data-copyo>💙 '+T('Send in Messenger','ส่งทาง Messenger')+'</a>'+
+      '<button class="bo-btn" data-copyo>📋 '+T('Copy again','คัดลอกอีกครั้ง')+'</button></div>';
   }else if(co.step==='done'){
     body='<div class="co-done"><div style="font-size:46px">🎉</div><p>'+T('Order number','เลขคำสั่งซื้อ')+'</p><h3>'+esc(co.id)+'</h3><p>'+T('We will check your payment and update the status. Online worksheets can be printed from My orders after the check.','ทีมงานจะตรวจการโอนแล้วอัปเดตสถานะให้ Worksheet ออนไลน์จะกดพิมพ์ได้ในหน้า คำสั่งซื้อของฉัน หลังตรวจเสร็จ')+'</p><button class="co-go" data-co="mine">'+T('See my orders','ดูคำสั่งซื้อของฉัน')+'</button></div>';
   }else{
@@ -158,20 +166,22 @@ function drawCo(){
       return '<div class="co-ord"><div class="co-ordh"><b>'+esc(o.id)+'</b><small>'+new Date(o.at).toLocaleDateString(th()?'th-TH':'en-GB')+'</small>'+(s?'<span class="stt" style="background:'+s[2]+';color:'+s[3]+'">'+T(s[0],s[1])+'</span>':'')+'</div>'+
        (o.st&&o.st.tracking?'<div class="co-trk">'+T('Tracking','เลขพัสดุ')+': <b>'+esc(o.st.tracking)+'</b></div>':'')+
        (o.st?o.st.items.map(function(i){return '<div class="co-oi">'+esc(i.name)+' ×'+i.qty+(i.url&&!member()?' <small>🔒 '+T('sign in to print','เข้าสู่ระบบเพื่อพิมพ์')+'</small>':i.url?' <a class="co-dl" href="'+esc(i.url)+'" target="_blank" rel="noopener">'+T('Open / print','เปิด / พิมพ์')+'</a>':i.sale==='online'?' <small>🔒 '+T('unlocks after payment check','ปลดล็อคหลังตรวจการโอน')+'</small>':'')+'</div>'}).join(''):'')+
-       '<button class="bo-btn" data-check="'+esc(o.id)+'">'+T('Check status','เช็กสถานะ')+'</button></div>'}).join('');
+       (o.chat?'<small>'+T('Sent in chat. We reply there.','ส่งทางแชทแล้ว ทีมงานจะตอบในแชทค่ะ')+'</small></div>':'<button class="bo-btn" data-check="'+esc(o.id)+'">'+T('Check status','เช็กสถานะ')+'</button></div>')}).join('');
     if(cartItems().length)body+='<button class="co-go" data-co="cart" style="margin-top:12px">'+T('Back to cart','กลับไปตะกร้า')+'</button>';
   }
   el.innerHTML='<div class="co-panel" role="dialog" aria-modal="true">'+head+'<div class="co-body">'+body+'</div></div>';
 }
 function shrink(file){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var s=Math.min(1,1200/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.8))};im.onerror=rej;im.src=r.result};r.onerror=rej;r.readAsDataURL(file)})}
-function orderText(o){return [L('Order','คำสั่งซื้อ')+(o.id?' '+o.id:''),o.name+' · '+o.phone,o.address||''].concat(o.items.map(function(i,k){return (k+1)+'. ['+i.sku+'] '+i.name+' ×'+i.qty+(i.price?' '+baht(i.price*i.qty):'')})).concat([L('Total','รวม')+' '+baht(o.total)]).join('\n')}
+function orderText(o){return [L('Order','คำสั่งซื้อ')+(o.id?' '+o.id:''),o.name+' · '+o.phone,o.address||''].concat(o.items.map(function(i,k){return (k+1)+'. ['+i.sku+'] '+i.name+' ×'+i.qty+(i.price?' '+baht(i.price*i.qty):'')})).concat([L('Total','รวม')+' '+(o.total?baht(o.total)+(o.items.some(function(i){return !i.price})?' + '+L('items to price','รายการรอแจ้งราคา'):''):L('price to be confirmed in chat','รอทีมงานแจ้งราคา'))]).join('\n')}
 function submitOrder(f){
   var items=cartItems();if(!items.length)return;
   var o={name:f.name.value.trim(),phone:f.phone.value.trim(),contact:f.contact.value.trim(),address:f.address?f.address.value.trim():'',note:f.note.value.trim(),
     items:items.map(function(i){return {sku:i.p.sku,name:i.p.name,qty:i.qty,price:+i.p.price||0,sale:saleOf(i.p)}}),total:cartTotal(),slip:co.slip,member:(member()||{}).code||''};
-  if(!api()){ /* no shared sheet yet: hand the order over in chat */
-    try{navigator.clipboard.writeText(orderText(o))}catch(e){}
-    toast(L('Order copied. Paste it in the chat.','คัดลอกรายการแล้ว วางในแชทได้เลยค่ะ'));window.open(SHOP.order,'_blank','noopener');return}
+  if(!api()){ /* no shared sheet yet: the order is finished in chat, with a clear last step instead of a silent copy */
+    o.id='TSK-'+Date.now().toString(36).slice(-5).toUpperCase();co.chat=orderText(o);co.step='chat';
+    try{navigator.clipboard.writeText(co.chat)}catch(e){}
+    var mine=load(MINE,[]);mine.unshift({id:o.id,phone4:o.phone.replace(/\D/g,'').slice(-4),at:Date.now(),chat:1});store(MINE,mine.slice(0,20));
+    cart=[];co.slip='';saveCart();drawCo();return}
   co.busy=true;co.msg='';drawCo();
   post({action:'order',order:o}).then(function(j){co.busy=false;
     if(!j||!j.ok){co.msg=L('Could not send. Please try again or contact us in chat.','ส่งไม่สำเร็จ ลองใหม่อีกครั้ง หรือทักแชททีมงานได้เลยค่ะ');drawCo();return}
@@ -190,6 +200,7 @@ document.addEventListener('click',function(e){
   if(e.target.closest('[data-pdcart]')){closePd();openCo('cart');return}
   var fr=e.target.closest('[data-free]');if(fr){var p=bySku(fr.dataset.free);if(p&&p.file)window.open(p.file,'_blank','noopener');else{toast(L('Ask us in chat for this free item.','ทักแชทเพื่อรับของฟรีชิ้นนี้ได้เลยค่ะ'));window.open(SHOP.order,'_blank','noopener')}return}
   if(e.target.closest('#cartbtn')){openCo();return}
+  if(e.target.closest('[data-copyo]')&&co.chat){try{navigator.clipboard.writeText(co.chat)}catch(x){}var ta=$('.co-chat');if(ta){ta.select()}toast(L('Order copied. Paste it in the chat.','คัดลอกรายการแล้ว วางในแชทแล้วกดส่งได้เลยค่ะ'));if(e.target.closest('button'))return}
   var k=e.target.closest('[data-co]');if(k){if(k.dataset.co==='close')closeCo();else{co.step=k.dataset.co;drawCo()}return}
   if(e.target.id==='co'){closeCo();return}
   var q=e.target.closest('[data-q]');if(q){cart.forEach(function(x){if(x.sku===q.dataset.sku)x.qty=Math.max(1,Math.min(99,(x.qty||1)+(+q.dataset.q)))});saveCart();drawCo();return}
@@ -422,6 +433,9 @@ function drawShopCfg(){
    '<h3 class="bo-h">'+T('Google Sheet link (orders)','ลิงก์ Google Sheet (รับคำสั่งซื้อ)')+'</h3>'+
    '<div class="bo-bar"><input id="boapi" style="flex:1;min-width:240px" placeholder="https://script.google.com/macros/s/…/exec" value="'+esc(SHOP.api||api())+'"></div>'+
    '<p class="bo-help">'+T('Same web app link as the worksheet app. Paste the latest Apps Script from the worksheet app settings and deploy a new version, so the Sheet can take orders.','ใช้ลิงก์เดียวกับแอป Worksheet ให้คัดลอกโค้ด Apps Script ฉบับล่าสุดจากหน้าตั้งค่าแอป Worksheet ไปวางแทนของเดิมแล้วกด Deploy เวอร์ชันใหม่ ชีตจึงจะรับคำสั่งซื้อได้')+' <a href="'+APP+'#adm=settings">'+T('Open worksheet settings','เปิดตั้งค่าแอป Worksheet')+'</a></p>'+
+   '<h3 class="bo-h">'+T('AI chat link (Tiny Smart)','ลิงก์ AI แชท (Tiny Smart)')+'</h3>'+
+   '<div class="bo-bar"><input id="boai" style="flex:1;min-width:240px" placeholder="https://script.google.com/macros/s/…/exec" value="'+esc(SHOP.ai||'')+'"></div>'+
+   '<p class="bo-help">'+T('Web app link of the Apps Script that has the AI key (llm-gateway). Leave empty to use the orders link above.','ลิงก์ web app ของ Apps Script ที่ใส่คีย์ AI ไว้ (llm-gateway) ถ้าว่างจะใช้ลิงก์ชีตด้านบนแทน')+'</p>'+
    '<h3 class="bo-h">'+T('Payment details shown at checkout','ข้อมูลการชำระเงินที่ลูกค้าเห็นตอนสั่งซื้อ')+'</h3>'+
    '<textarea id="bopay" rows="3" style="width:100%;border:2px solid #e8f4fd;border-radius:12px;padding:10px;font:700 14px var(--f)" placeholder="'+L('e.g. bank, account name, account number or PromptPay','เช่น ธนาคาร ชื่อบัญชี เลขบัญชี หรือพร้อมเพย์')+'">'+esc(SHOP.pay)+'</textarea>'+
    '<h3 class="bo-h">'+T('Chat link','ลิงก์แชท')+'</h3>'+
@@ -449,7 +463,7 @@ function importCsv(text){
 function exportFile(){
   var keep=['sku','name','type','name_th','desc','sale','price','age_min','age_max','skills','tags','img','samples','file','hide','review','rinfo','rnote','pend','ok'];
   var lines=all().map(function(p){var o={};keep.forEach(function(k){var v=p[k];if(v===''||v==null||(Array.isArray(v)&&!v.length)||v===false)return;if(k==='sale'&&v==='ship')return;if(k==='file'&&saleOf(p)!=='free')return;o[k]=v});return '  '+JSON.stringify(o)});
-  var cfg={order:SHOP.order};if(SHOP.api)cfg.api=SHOP.api;if(SHOP.pay)cfg.pay=SHOP.pay;if(SHOP.line)cfg.line=SHOP.line;if(staffList().length)cfg.staff=staffList();
+  var cfg={order:SHOP.order};if(SHOP.api)cfg.api=SHOP.api;if(SHOP.pay)cfg.pay=SHOP.pay;if(SHOP.line)cfg.line=SHOP.line;if(SHOP.ai)cfg.ai=SHOP.ai;if(staffList().length)cfg.staff=staffList();
   var txt='/* Tiny Steps Kids product catalog. Published from the back office '+new Date().toISOString().slice(0,10)+'. */\nwindow.TSK_SHOP='+JSON.stringify(cfg)+';\nwindow.TSK_PRODUCTS=[\n'+lines.join(',\n')+'\n];\n';
   var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/javascript'}));a.download='products.js';document.body.appendChild(a);a.click();a.remove();
   toast(L('products.js downloaded. Send it to Claude to publish.','ดาวน์โหลด products.js แล้ว ส่งไฟล์นี้ให้ Claude เพื่อขึ้นเว็บได้เลย'))}
@@ -478,7 +492,7 @@ document.addEventListener('click',function(e){
   if(e.target.id==='boadd'){var sku=prompt(L('New SKU','รหัสสินค้า (SKU) ใหม่'));if(!sku)return;sku=sku.trim();if(bySku(sku)){toast(L('SKU already exists','มีรหัสนี้แล้ว'));return}
     edits.added.push({sku:sku,name:sku,type:bo.type==='all'?'worksheet':bo.type,review:'wait',rinfo:{by:SS.get('tsk-staff')||'Admin',at:new Date().toISOString()}});saveEdits();bo.q=sku;drawProducts();toast(L('Added. Fill in the details and sample pictures, then the teacher checks it in Check before sale.','เพิ่มแล้ว กรอกรายละเอียดและใส่รูปตัวอย่าง แล้วให้ครูตรวจในแท็บ ตรวจก่อนขาย'));return}
   if(e.target.closest('[data-reset]')){if(confirm(L('Undo every product edit on this device?','ล้างการแก้ไขสินค้าทั้งหมดในเครื่องนี้?'))){edits={over:{},added:[]};saveEdits();drawProducts()}return}
-  if(e.target.id==='bosavecfg'){SHOP.order=$('#boorder').value.trim()||SHOP.order;SHOP.api=$('#boapi').value.trim();SHOP.pay=$('#bopay').value.trim();var ln=$('#boline').value.trim();if(ln&&ln[0]!=='@')ln='@'+ln;SHOP.line=/^@[\w.\-]{2,40}$/.test(ln)?ln:'';window.TSK_SHOP=Object.assign(window.TSK_SHOP||{},{line:SHOP.line});store(CFGKEY,{order:SHOP.order,api:SHOP.api,pay:SHOP.pay,line:SHOP.line,staff:staffList()});toast(L('Saved','บันทึกแล้ว'))}
+  if(e.target.id==='bosavecfg'){SHOP.order=$('#boorder').value.trim()||SHOP.order;SHOP.api=$('#boapi').value.trim();SHOP.pay=$('#bopay').value.trim();var ai=$('#boai').value.trim();SHOP.ai=/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(ai)?ai:'';var ln=$('#boline').value.trim();if(ln&&ln[0]!=='@')ln='@'+ln;SHOP.line=/^@[\w.\-]{2,40}$/.test(ln)?ln:'';window.TSK_SHOP=Object.assign(window.TSK_SHOP||{},{line:SHOP.line,ai:SHOP.ai});store(CFGKEY,{order:SHOP.order,api:SHOP.api,pay:SHOP.pay,line:SHOP.line,ai:SHOP.ai,staff:staffList()});toast(L('Saved','บันทึกแล้ว'))}
 });
 document.addEventListener('change',function(e){var x=e.target;if(!x.closest||!x.closest('#bo'))return;
   if(x.dataset&&x.dataset.file!==undefined){var sku=x.dataset.file,url=x.value.trim();if(!akey()){toast(L('Open the Orders tab with the admin key first.','เปิดแท็บคำสั่งซื้อด้วย ADMIN_KEY ก่อน'));return}

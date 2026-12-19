@@ -155,7 +155,7 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 var EMO={book:'📘',boardgame:'🎲',ziplock:'🧩',worksheet:'✏️'};
 
 /* who picks the products: 'both' (default: parents see ranked picks, the admin also gets a report), 'admin', 'ai' */
-function picksMode(){var m=window.TSK_SHOP&&TSK_SHOP.picks;return m==='admin'||m==='ai'?m:'both'}
+function picksMode(){var m=window.TSK_SHOP&&window.TSK_SHOP.picks;return m==='admin'||m==='ai'?m:'both'}
 function mount(el,o){
   if(!el)return;o=o||{};
   /* the AI chat (ai.js) reads the latest result shown on this page */
