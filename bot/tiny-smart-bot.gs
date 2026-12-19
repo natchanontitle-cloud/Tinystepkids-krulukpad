@@ -112,11 +112,15 @@ function botRun_(C, q, b) {
   if (r.report) {
     var jr = null;
     if (typeof chat_ === 'function') { try { var ar = chat_(C.llmBody(r)); if (ar && !ar.error) jr = ar; } catch (e) { jr = null; } }
-    var rd = C.reportData(C.finish(r, jr), (b && b.ch) || 'line');
+    var fr = C.finish(r, jr);
+    var rd = C.reportData(fr, (b && b.ch) || 'line');
     var sv = report_(rd, (b && b.rt) || '');
     if (b && b.uid) CacheService.getScriptCache().put('ridu:' + rd.id, String(b.uid), BOT_TTL);
     var rr = C.reportReply(rd, !!(sv && sv.ok), true);
-    o = { text: rr.reply, chips: rr.chips };
+    /* 'both' (default): the parent sees the ranked picks now, the admin also gets the report */
+    if (C.mode() === 'both') o = { text: '🧠 อ่านผลของน้อง ✓ ค้นของในร้านที่เหมาะกับวัย ✓ จัดอันดับ ✓\n\n' + fr.reply + (rr.reply ? '\n\n' + rr.reply : ''),
+      cards: (fr.cards || []).map(function (x, i) { var c = C.card(x); c.name = 'อันดับ ' + (i + 1) + ' · ' + c.name; return c; }), chips: rr.chips };
+    else o = { text: rr.reply, chips: rr.chips };
   } else if (r.ws) {
     var code = C.reqCode();
     var s = typeof wsreq_ === 'function' ? wsreq_({ code: code, site: C.site(), note: q }) : { ok: false };
