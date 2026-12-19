@@ -50,7 +50,7 @@ function products(){
   var base=(window.TSK_PRODUCTS||[]).slice(),ed={};
   try{ed=JSON.parse(localStorage.getItem('tsk-products-v1')||'{}')||{}}catch(e){}
   base=base.concat(ed.added||[]).map(function(p){return Object.assign({},p,(ed.over||{})[p.sku]||{})});
-  return base.filter(function(p){return p&&p.sku&&!p.hide});
+  return base.filter(function(p){return p&&p.sku&&!p.hide&&!p.review});
 }
 var loading=null;
 function ready(cb){
@@ -148,7 +148,7 @@ function mount(el,o){
     var m=ageMonths(kid),age=m!=null?m/12:(o.ageY!=null?o.ageY:5),r=pick({ageY:age,skills:o.skills,temper:o.temper});
     var who=kid.g==='b'?T('your boy','น้องผู้ชาย'):kid.g==='g'?T('your girl','น้องผู้หญิง'):T('your child','น้อง');
     var yr=new Date().getFullYear(),ys=[];for(var y=yr;y>=yr-18;y--)ys.push(y);
-    var card=function(x,lab){var p=x.p,f=x.f,nm=th&&p.name_th?p.name_th:p.name,img=p.img?(/^(data:|https?:)/.test(p.img)?p.img:HUB+p.img):'',u=HUB+'#p='+encodeURIComponent(p.sku),free=p.sale==='free',inc=inCart(p.sku);
+    var card=function(x,lab){var p=x.p,f=x.f,nm=th&&p.name_th?p.name_th:p.name,pi=p.img||(p.samples||[])[0]||'',img=pi?(/^(data:|https?:)/.test(pi)?pi:HUB+pi):'',u=HUB+'#p='+encodeURIComponent(p.sku),free=p.sale==='free',inc=inCart(p.sku);
       return '<div class="tskr-c"><a class="tskr-i" href="'+u+'" target="_blank" rel="noopener">'+(img?'<img src="'+esc(img)+'" alt="" loading="lazy">':(EMO[p.type]||'🎁'))+'</a>'+
       '<div class="tskr-b">'+(lab?'<span class="tskr-tag">'+T('Builds ','ด้าน')+lab+'</span>':'')+'<a href="'+u+'" target="_blank" rel="noopener"><b>'+esc(nm)+'</b></a><small>'+T('Ages ','วัย ')+f.a+'–'+f.b+T(' yrs',' ปี')+' · '+T('builds ','เสริม')+x.why.map(function(k){return SKN[k][th?1:0]}).join(T(' and ',' และ'))+'</small>'+
       '<span class="tskr-p">'+(free?T('Free','ฟรี'):p.price?Number(p.price).toLocaleString()+T(' THB',' บาท'):T('Ask for price','สอบถามราคา'))+'</span>'+

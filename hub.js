@@ -42,6 +42,17 @@ function all(){
   return base.map(function(p){return Object.assign({},p,edits.over[p.sku]||{})});
 }
 function bySku(s){return all().filter(function(p){return p.sku===s})[0]}
+/* on sale = shown and passed the teacher check. review: 'wait' new item waiting for Admin (ครู), 'fix' sent back; pend = new sample pictures for a live item */
+function live(p){return p&&!p.hide&&!p.review}
+var RQ='tsk-review-v1';
+/* the Worksheet studio (same site) drops sample pictures in localStorage tsk-review-v1 [{sku,name,type,samples,by,at,set}]; fold them into the product edits */
+function takeQueue(){var q=load(RQ,[]);if(!Array.isArray(q)||!q.length)return 0;var n=0;
+  q.forEach(function(x){if(!x||!x.sku||!Array.isArray(x.samples)||!x.samples.length)return;var sku=String(x.sku).trim().slice(0,40),p=bySku(sku),info={by:x.by||'',at:x.at||new Date().toISOString(),set:x.set||''};
+    if(!p){edits.added.push({sku:sku,name:String(x.name||sku).slice(0,80),type:TYPES[x.type]?x.type:'worksheet'});setField(sku,'review','wait')}
+    if(!p||p.review){setField(sku,'samples',x.samples.slice(0,6));setField(sku,'review','wait');setField(sku,'rinfo',info);setField(sku,'pend',null)}
+    else setField(sku,'pend',Object.assign({samples:x.samples.slice(0,6)},info));n++});
+  try{localStorage.removeItem(RQ)}catch(e){}saveEdits();return n}
+function toReview(){return all().filter(function(p){return p.review||(p.pend&&p.pend.samples)})}
 function saleOf(p){return SALE[p.sale]?p.sale:'ship'}
 function saveEdits(){store(KEY,edits)}
 function setField(sku,k,v){(edits.over[sku]=edits.over[sku]||{})[k]=v;saveEdits()}
@@ -59,7 +70,7 @@ function buyCtl(p){var sale=saleOf(p),s=esc(p.sku);
   if(sale==='free')return '<button class="pbuy free" data-free="'+s+'">'+T('Use free','ใช้ฟรี')+'</button>';
   if(sale==='ship'&&inCart(p.sku))return '<span class="qty pqty"><button type="button" data-cq="-1" data-sku="'+s+'" aria-label="less">−</button><b>'+qtyOf(p.sku)+'</b><button type="button" data-cq="1" data-sku="'+s+'" aria-label="more">+</button></span>';
   return '<button class="pbuy'+(inCart(p.sku)?' in':'')+'" data-add="'+s+'">'+(inCart(p.sku)?T('✓ In cart','✓ ในตะกร้า'):T('Add to cart','ใส่ตะกร้า'))+'</button>'}
-function cartItems(){return cart.map(function(c){var p=bySku(c.sku);return p&&!p.hide&&saleOf(p)!=='free'?{p:p,qty:saleOf(p)==='online'?1:c.qty||1}:null}).filter(Boolean)}
+function cartItems(){return cart.map(function(c){var p=bySku(c.sku);return live(p)&&saleOf(p)!=='free'?{p:p,qty:saleOf(p)==='online'?1:c.qty||1}:null}).filter(Boolean)}
 function cartTotal(){return cartItems().reduce(function(a,i){return a+(+i.p.price||0)*i.qty},0)}
 /* what a product develops: admin's skills first, else the same estimate recs.js uses */
 function skLevels(p){if(p.skills&&p.skills.length)return{sk:SK.map(function(k){return p.skills.indexOf(k)>=0?5:1}),est:false};
@@ -75,19 +86,20 @@ function drawCartBtn(){var b=$('#cartbtn');if(!b)return;var n=cartItems().reduce
 /* ---------- shop ---------- */
 var st={type:'all',skill:'',age:'',q:'',n:24};
 function pname(p){return th()&&p.name_th?p.name_th:p.name}
+function pimg(p){return p.img||(p.samples&&p.samples[0])||''}
 function card(p){
   var t=TYPES[p.type]||TYPES.worksheet,sale=saleOf(p);
   var age=(p.age_min!=null&&p.age_min!=='')?(p.age_min+(p.age_max?'–'+p.age_max:'+')+' '+T('yrs','ปี')):'';
   var tags=(p.skills||[]).map(function(s){return '<span>'+T(SKN[s][0],SKN[s][1])+'</span>'}).join('')+((p.tags||[]).indexOf('allround')>=0?'<span>All-around</span>':'');
   var btn=buyCtl(p);
   var price=sale==='free'?'<span class="pp">'+T('Free','ฟรี')+'</span>':p.price?'<span class="pp">'+baht(p.price)+'</span>':'<span class="pp ask">'+T('Ask for price','สอบถามราคา')+'</span>';
-  return '<article class="pc" data-pd="'+esc(p.sku)+'"><div class="pimg" style="background:'+t[3]+'">'+(p.img?'<img src="'+esc(p.img)+'" alt="" loading="lazy">':t[2])+'<em>'+T(t[0],t[1])+'</em></div>'+
+  return '<article class="pc" data-pd="'+esc(p.sku)+'"><div class="pimg" style="background:'+t[3]+'">'+(pimg(p)?'<img src="'+esc(pimg(p))+'" alt="" loading="lazy">':t[2])+'<em>'+T(t[0],t[1])+'</em></div>'+
    '<div class="pb"><div class="pn">'+esc(pname(p))+'<small>'+esc(p.sku)+(age?' · '+age:'')+'</small></div><div class="psale s-'+sale+'">'+T(SALE[sale][0],SALE[sale][1])+'</div>'+(tags?'<div class="ptags">'+tags+'</div>':'')+
    (p.desc?'<p class="pdesc">'+esc(p.desc)+'</p>':'')+'<div class="pfoot">'+price+btn+'</div></div></article>';
 }
 function drawShop(){
   var g=$('#pgrid');if(!g)return;
-  var list=all().filter(function(p){return !p.hide});
+  var list=all().filter(live);
   $('#pskill').hidden=!list.some(function(p){return (p.skills||[]).length});
   $('#page').hidden=!list.some(function(p){return p.age_min!=null&&p.age_min!==''});
   var q=st.q.trim().toLowerCase();
@@ -103,7 +115,7 @@ function drawShop(){
 }
 function initShop(){
   var bar=$('#ptype');if(!bar)return;
-  var counts={};all().forEach(function(p){if(!p.hide)counts[p.type]=(counts[p.type]||0)+1});
+  var counts={};all().forEach(function(p){if(live(p))counts[p.type]=(counts[p.type]||0)+1});
   bar.innerHTML='<button class="chip" data-t="all">'+T('All','ทั้งหมด')+'</button>'+Object.keys(TYPES).filter(function(k){return counts[k]}).map(function(k){return '<button class="chip" data-t="'+k+'">'+TYPES[k][2]+' '+T(TYPES[k][0],TYPES[k][1])+' ('+counts[k]+')</button>'}).join('');
   $('#pskill').innerHTML='<option value="">'+L('All skills','ทุกด้านพัฒนาการ')+'</option>'+SK.map(function(s){return '<option value="'+s+'">'+L(SKN[s][0],SKN[s][1])+'</option>'}).join('');
   $('#page').innerHTML='<option value="">'+L('Any age','ทุกช่วงอายุ')+'</option>'+[1,2,3,4,5,6,7,8,9,10,12,15].map(function(a){return '<option value="'+a+'">'+L('Age '+a,'อายุ '+a+' ปี')+'</option>'}).join('');
@@ -205,10 +217,11 @@ function closeBo(){$('#bo').hidden=true;document.body.style.overflow='';if(/admi
 function drawBo(){
   var el=$('#bo');
   if(!authed()){el.hidden=true;document.body.style.overflow='';openLogin('in');return}
-  var tabs=[['home',T('Workspace','งานหลังบ้าน')],['orders',T('Orders','คำสั่งซื้อ')],['products',T('Products','สินค้า')],['shop',T('Shop settings','ตั้งค่าร้าน')]].concat(isOwner()?[['team',T('Team','ทีมงาน')]]:[]);
+  takeQueue();var nrv=toReview().length;
+  var tabs=[['home',T('Workspace','งานหลังบ้าน')],['review',T('Check before sale','ตรวจก่อนขาย')+(nrv?' <b class="bo-n">'+nrv+'</b>':'')],['orders',T('Orders','คำสั่งซื้อ')],['products',T('Products','สินค้า')],['shop',T('Shop settings','ตั้งค่าร้าน')]].concat(isOwner()?[['team',T('Team','ทีมงาน')]]:[]);
   el.innerHTML='<div class="bo-top"><b>Tiny Steps Kids · '+T('Back office','หลังบ้าน')+'</b><span class="sp"></span><button id="boview">👀 '+T('View as customer','ดูหน้าเว็บแบบลูกค้า')+'</button><button id="boout">'+T('Sign out','ออกจากระบบ')+'</button></div>'+
     '<div class="bo-tabs" role="tablist">'+tabs.map(function(t){return '<button role="tab" data-bt="'+t[0]+'" aria-selected="'+(bo.tab===t[0])+'">'+t[1]+'</button>'}).join('')+'</div><div class="bo-body" id="bobody"></div>';
-  if(bo.tab==='team'&&!isOwner())bo.tab='home';({home:drawHome,orders:drawOrders,products:drawProducts,shop:drawShopCfg,team:drawTeam})[bo.tab]();
+  if(bo.tab==='team'&&!isOwner())bo.tab='home';({home:drawHome,review:drawReview,orders:drawOrders,products:drawProducts,shop:drawShopCfg,team:drawTeam})[bo.tab]();
 }
 function tile(icon,en,th_,den,dth,href,attr){return '<a class="bo-tile" '+(href?'href="'+href+'"':'')+(attr||'')+'><i>'+icon+'</i><b>'+T(en,th_)+'</b><small>'+T(den,dth)+'</small></a>'}
 function drawHome(){
@@ -224,6 +237,7 @@ function drawHome(){
     tile('🧪','Coding & Thinking Lab','Coding & Thinking Lab','Check the lab activities.','ดูกิจกรรมใน Lab',APP+'#adm=lab')+
     tile('⚙️','Worksheet settings','ตั้งค่า Worksheet','Set prices, logo, Google Sheet link and AI keys.','ตั้งราคาชุด โลโก้ ลิงก์ Google Sheet และคีย์ AI',APP+'#adm=settings')+
     '</div><h3 class="bo-h">'+T('Customers & shop','ลูกค้าและร้านค้า')+'</h3><div class="bo-tiles">'+
+    tile('✅','Check before sale ('+toReview().length+')','ตรวจก่อนขาย ('+toReview().length+')','New Worksheets and toys wait here with sample pictures until Admin (teacher) approves.','Worksheet และของเล่นใหม่รออยู่ที่นี่พร้อมรูปตัวอย่าง จนกว่า Admin (ครู) จะอนุมัติให้ขึ้นร้าน','',' data-bt="review" role="button"')+
     tile('📦','Orders','คำสั่งซื้อ','Check transfers, prepare and ship.','ตรวจการโอน เตรียมของ และส่งของ','',' data-bt="orders" role="button"')+
     tile('🛍️','Products ('+ps.length+')','สินค้า ('+ps.length+')',todo+' not sorted yet, '+noprice+' without price.','ยังไม่ได้จัดหมวด '+todo+' ชิ้น ยังไม่มีราคา '+noprice+' ชิ้น','',' data-bt="products" role="button"')+
     tile('👨‍👩‍👧','Members','สมาชิก','See parents, children and their sets.','ดูรายชื่อผู้ปกครอง ลูก และชุดที่ซื้อ',APP+'#adm=members')+
@@ -281,7 +295,7 @@ function drawProducts(){
    '<button class="bo-btn" id="boadd">+ '+T('Add product','เพิ่มสินค้า')+'</button><label class="bo-btn">'+T('Import CSV','นำเข้า CSV')+'<input type="file" id="bocsv" accept=".csv,text/csv" hidden></label><button class="bo-btn pri" id="boexp">⬆ '+T('Publish file','ส่งขึ้นเว็บ')+'</button></div>'+
    '<p style="font-size:12.5px;color:#666;font-weight:700;margin:0 0 8px">'+SK.map(function(k){return '<b>'+k+'</b> '+L(SKN[k][0],SKN[k][1])}).join(' · ')+' · <b>All</b> All-around</p>'+
    '<table class="bo-tbl"><thead><tr><th>SKU</th><th>'+T('Name','ชื่อสินค้า')+'</th><th>'+T('Thai name','ชื่อไทย')+'</th><th>'+T('Photo & details','รูป + รายละเอียด')+'</th><th>'+T('Sold as','ขายแบบ')+'</th><th>'+T('Price ฿','ราคา ฿')+'</th><th>'+T('Age (yrs)','อายุ (ปี)')+'</th><th>'+T('Skills (category)','ด้านพัฒนาการ (หมวด)')+'</th><th>'+T('Show','แสดง')+'</th></tr></thead><tbody>'+
-   f.map(function(p){var s=esc(p.sku),sale=saleOf(p);return '<tr class="'+(p.hide?'hid':'')+'"><td class="sku">'+(TYPES[p.type]||TYPES.worksheet)[2]+' '+s+'</td>'+
+   f.map(function(p){var s=esc(p.sku),sale=saleOf(p);return '<tr class="'+(p.hide||p.review?'hid':'')+'"><td class="sku">'+(TYPES[p.type]||TYPES.worksheet)[2]+' '+s+rvBadge(p)+'</td>'+
      '<td class="w"><input type="text" data-f="name" data-sku="'+s+'" value="'+esc(p.name)+'"></td>'+
      '<td class="w"><input type="text" data-f="name_th" data-sku="'+s+'" value="'+esc(p.name_th||'')+'" placeholder="—"></td>'+
      '<td class="w pdcell"><div class="pdrow"><label class="pdimg" title="'+L('Upload photo','อัปโหลดรูป')+'">'+(p.img?'<img src="'+esc(p.img)+'" alt="">':'<span>📷<br>'+T('Add photo','ใส่รูป')+'</span>')+'<input type="file" accept="image/*" data-img="'+s+'" hidden></label>'+(p.img?'<button type="button" class="pdrm" data-imgrm="'+s+'" aria-label="remove photo">✕</button>':'')+'<textarea data-f="desc" data-sku="'+s+'" rows="3" placeholder="'+L('Details customers see: what is inside, how to use, size…','รายละเอียดที่ลูกค้าเห็น เช่น ในชุดมีอะไร วิธีใช้ ขนาด…')+'">'+esc(p.desc||'')+'</textarea></div></td>'+
@@ -289,9 +303,53 @@ function drawProducts(){
        (sale==='online'?'<input type="text" data-file="'+s+'" placeholder="'+L('PDF link (kept in Sheet)','ลิงก์ไฟล์ PDF (เก็บในชีต)')+'" value="'+esc(bo.files[p.sku]||'')+'">':sale==='free'?'<input type="text" data-f="file" data-sku="'+s+'" placeholder="'+L('Free file link (public)','ลิงก์ไฟล์ฟรี (ทุกคนเห็น)')+'" value="'+esc(p.file||'')+'">':'')+'</td>'+
      '<td><input class="num" type="number" min="0" data-f="price" data-sku="'+s+'" value="'+esc(p.price||'')+'"'+(sale==='free'?' disabled':'')+'></td>'+
      '<td style="white-space:nowrap"><input class="num" style="width:46px" type="number" min="0" max="18" data-f="age_min" data-sku="'+s+'" value="'+esc(p.age_min==null?'':p.age_min)+'">–<input class="num" style="width:46px" type="number" min="0" max="18" data-f="age_max" data-sku="'+s+'" value="'+esc(p.age_max==null?'':p.age_max)+'"></td>'+
-     '<td class="w">'+skBtns(p)+'</td><td><input type="checkbox" data-f="show" data-sku="'+s+'"'+(p.hide?'':' checked')+'></td></tr>'}).join('')+
+     '<td class="w">'+skBtns(p)+'</td><td><input type="checkbox" data-f="show" data-sku="'+s+'"'+(p.hide?'':' checked')+(p.review?' disabled title="'+L('Waiting for the teacher check','รอครูตรวจก่อน')+'"':'')+'></td></tr>'}).join('')+
    '</tbody></table>'+(changed?'<p style="margin-top:14px"><button class="bo-btn" data-reset="1">'+T('Undo all edits on this device','ล้างการแก้ไขทั้งหมดในเครื่องนี้')+'</button></p>':'');
 }
+/* ---------- check before sale: Admin (teacher) looks at the sample pictures and approves ---------- */
+var RVS={wait:['Waiting for teacher','รอครูตรวจ','#fff7ed','#c2410c'],fix:['Sent back to fix','ส่งกลับไปแก้','#fef2f2','#b91c1c'],pend:['New sample pictures','รูปตัวอย่างใหม่','#eff6ff','#1d4ed8']};
+function rvState(p){return p.review==='fix'?'fix':p.review?'wait':(p.pend&&p.pend.samples)?'pend':''}
+function rvBadge(p){var k=rvState(p);if(!k||k==='pend')return '';var r=RVS[k];return ' <span class="rvb" style="background:'+r[2]+';color:'+r[3]+'">'+T(r[0],r[1])+'</span>'}
+var CHECKS=[['Fits the age and development goal','เหมาะกับวัยและตรงด้านพัฒนาการ'],['Puzzles and answers are correct','โจทย์และเฉลยถูกต้อง'],['Words and spelling are right','คำและภาษาถูกต้อง ไม่มีคำผิด'],['Pictures are clear and print well','รูปชัด พิมพ์ออกมาสวย'],['Safe for children (no small parts for under 3)','ปลอดภัยสำหรับเด็ก (ไม่มีชิ้นเล็กสำหรับเด็กต่ำกว่า 3 ขวบ)']];
+function drawReview(){
+  var list=toReview(),own=isOwner(),when=function(i){return i&&i.at?new Date(i.at).toLocaleDateString(th()?'th-TH':'en-GB',{day:'numeric',month:'short',year:'numeric'}):''};
+  $('#bobody').innerHTML='<div class="bo-note">'+T('New Worksheets and toys are not in the shop yet. Each one needs sample pictures, then Admin (teacher) ticks every check and approves. Make sample pictures in the Worksheet studio (button "Send sample pictures for checking") or upload photos here.','Worksheet และของเล่นใหม่ยังไม่ขึ้นร้าน ต้องมีรูปตัวอย่างก่อน แล้ว Admin (ครู) ติ๊กเช็กครบทุกข้อและกดอนุมัติ รูปตัวอย่างได้จากโรงผลิต Worksheet (ปุ่ม "ส่งรูปตัวอย่างให้ครูตรวจ") หรืออัปโหลดรูปที่นี่')+
+   ' <a href="'+APP+'#adm=create">'+T('Open Worksheet studio','เปิดโรงผลิต Worksheet')+'</a></div>'+
+   (list.length?list.map(function(p){var s=esc(p.sku),k=rvState(p),r=RVS[k],pend=k==='pend',smp=pend?p.pend.samples:(p.samples||[]),info=pend?p.pend:p.rinfo,pics=smp.length+(p.img&&!pend?1:0),t=TYPES[p.type]||TYPES.worksheet;
+     var need=[];if(!pics)need.push(T('sample pictures','รูปตัวอย่าง'));if(!p.price&&saleOf(p)!=='free')need.push(T('price','ราคา'));if(p.age_min==null||p.age_min==='')need.push(T('age','ช่วงอายุ'));if(!(p.skills||[]).length&&!(p.tags||[]).length)need.push(T('skills','ด้านพัฒนาการ'));if(!p.desc&&!pend)need.push(T('details','รายละเอียด'));
+     return '<div class="rv" data-rv="'+s+'"><div class="rv-h"><span class="rvb" style="background:'+r[2]+';color:'+r[3]+'">'+T(r[0],r[1])+'</span><b>'+t[2]+' '+esc(pname(p))+'</b><small>'+s+(info&&info.by?' · '+T('by ','โดย ')+esc(info.by):'')+(info&&info.at?' · '+when(info):'')+(info&&info.set?' · '+T('set ','ชุด ')+esc(info.set):'')+'</small></div>'+
+      (p.review==='fix'&&p.rnote?'<p class="rv-note">↩ '+T('Teacher note: ','ครูฝากแก้: ')+esc(p.rnote)+'</p>':'')+
+      (pend?'<p class="bo-help">'+T('This item is already on sale. The new pictures replace the old samples after approval.','สินค้านี้ขายอยู่แล้ว รูปชุดใหม่จะแทนรูปตัวอย่างเดิมหลังอนุมัติ')+'</p>':'')+
+      (smp.length?sampleStrip(smp,'',pend?'':p.sku):'<p class="rv-empty">📷 '+T('No sample pictures yet','ยังไม่มีรูปตัวอย่าง')+'</p>')+
+      (pend?'':'<label class="bo-btn">📷 '+T('Add sample pictures','เพิ่มรูปตัวอย่าง')+'<input type="file" accept="image/*" multiple data-smp="'+s+'" hidden></label> ')+
+      (pend?'':'<button class="bo-btn" data-goedit="'+s+'">✏️ '+T('Edit details','แก้รายละเอียด')+'</button>')+
+      (k==='fix'?' <button class="bo-btn" data-rvagain="'+s+'">📨 '+T('Fixed, check again','แก้แล้ว ส่งตรวจอีกครั้ง')+'</button>':'')+
+      '<div class="rv-info">'+(p.price?baht(p.price):'')+(p.age_min!=null&&p.age_min!==''?' · '+p.age_min+(p.age_max?'–'+p.age_max:'+')+' '+T('yrs','ปี'):'')+((p.skills||[]).length?' · '+p.skills.join(' '):'')+(need.length?' <span class="warn">'+T('Missing: ','ยังขาด: ')+need.join(', ')+'</span>':'')+'</div>'+
+      '<div class="rv-c">'+CHECKS.filter(function(c,i){return i<4||p.type!=='worksheet'}).map(function(c,i){return '<label><input type="checkbox" data-rvc="'+s+'"'+(own?'':' disabled')+'> '+T(c[0],c[1])+'</label>'}).join('')+'</div>'+
+      '<textarea class="rv-t" id="rvn-'+s+'" rows="2" placeholder="'+L('Note for the team (what to fix)','บันทึกถึงทีม (ต้องแก้อะไร)')+'"'+(own?'':' disabled')+'>'+esc(p.rnote||'')+'</textarea>'+
+      (own?'<div class="rv-a"><button class="bo-btn pri" data-rvok="'+s+'" disabled>✓ '+T(pend?'Approve new pictures':'Approve, put in the shop',pend?'อนุมัติรูปใหม่':'อนุมัติ ขึ้นร้านค้า')+'</button><button class="bo-btn" data-rvfix="'+s+'">↩ '+T(pend?'Keep old pictures':'Send back to fix',pend?'ไม่ใช้รูปใหม่':'ส่งกลับไปแก้')+'</button></div>'+(pics?'':'<small class="bo-help">'+T('Add at least one sample picture before approving.','ต้องมีรูปตัวอย่างอย่างน้อย 1 รูปจึงอนุมัติได้')+'</small>')
+        :'<p class="bo-help">🔒 '+T('Only Admin (teacher) can approve. Sign in as Admin to check.','เฉพาะ Admin (ครู) เท่านั้นที่อนุมัติได้ เข้าสู่ระบบด้วย Admin เพื่อตรวจ')+'</p>')+'</div>'}).join('')
+   :'<p class="pempty">🎉 '+T('Nothing waiting. New items appear here before they go on sale.','ไม่มีงานรอตรวจ สินค้าใหม่จะมารอที่นี่ก่อนขึ้นร้าน')+'</p>');
+}
+function rvReady(sku){var box=document.querySelector('[data-rv="'+CSS.escape(sku)+'"]');if(!box)return;var b=box.querySelector('[data-rvok]'),p=bySku(sku);if(!b||!p)return;
+  var all_=[].every.call(box.querySelectorAll('[data-rvc]'),function(c){return c.checked}),pics=rvState(p)==='pend'?p.pend.samples.length:(p.samples||[]).length+(p.img?1:0);b.disabled=!(all_&&pics)}
+document.addEventListener('change',function(e){var x=e.target;if(!x.closest||!x.closest('#bo'))return;
+  if(x.dataset.rvc!==undefined){rvReady(x.dataset.rvc);return}
+  if(x.dataset.smp&&x.files&&x.files.length){var sku=x.dataset.smp,fs=[].slice.call(x.files,0,6),out=[],n=0;
+    fs.forEach(function(f,i){shrinkImg(f,640,function(u){if(u)out[i]=u;if(++n===fs.length){var p=bySku(sku),l=(p.samples||[]).concat(out.filter(Boolean)).slice(0,6);setField(sku,'samples',l);drawReview();toast(L('Sample pictures added','ใส่รูปตัวอย่างแล้ว'))}})})}});
+document.addEventListener('click',function(e){var t=e.target;if(!t.closest||!t.closest('#bo'))return;
+  var rm=t.closest('[data-smprm]');if(rm){var p=bySku(rm.dataset.smprm),l=(p.samples||[]).slice();l.splice(+rm.dataset.i,1);setField(p.sku,'samples',l);drawReview();return}
+  var ge=t.closest('[data-goedit]');if(ge){bo.tab='products';bo.q=ge.dataset.goedit;bo.type='all';bo.todo=false;drawBo();return}
+  var ag=t.closest('[data-rvagain]');if(ag){setField(ag.dataset.rvagain,'review','wait');drawBo();toast(L('Sent to the teacher again','ส่งให้ครูตรวจอีกครั้งแล้ว'));return}
+  var ok=t.closest('[data-rvok]');if(ok&&isOwner()){var sku=ok.dataset.rvok,p=bySku(sku),note=($('#rvn-'+CSS.escape(sku))||{}).value||'',stamp={by:'Admin',at:new Date().toISOString()};
+    if(p.pend&&p.pend.samples&&!p.review){setField(sku,'samples',p.pend.samples);setField(sku,'pend',null)}
+    else{setField(sku,'review',null);setField(sku,'hide',false);setField(sku,'rinfo',null)}
+    setField(sku,'rnote',null);setField(sku,'ok',Object.assign(stamp,note.trim()?{note:note.trim().slice(0,300)}:{}));drawBo();toast(L('Approved. Press "Publish file" in Products so customers see it.','อนุมัติแล้ว กด "ส่งขึ้นเว็บ" ในแท็บสินค้า ลูกค้าจึงจะเห็น'));return}
+  var fx=t.closest('[data-rvfix]');if(fx&&isOwner()){var sku2=fx.dataset.rvfix,p2=bySku(sku2),n2=(($('#rvn-'+CSS.escape(sku2))||{}).value||'').trim();
+    if(p2.pend&&!p2.review){setField(sku2,'pend',null);drawBo();toast(L('Kept the old pictures','ใช้รูปตัวอย่างเดิมต่อ'));return}
+    if(!n2){toast(L('Write what to fix first','เขียนบันทึกว่าต้องแก้อะไรก่อน'));var ta=$('#rvn-'+CSS.escape(sku2));if(ta)ta.focus();return}
+    setField(sku2,'review','fix');setField(sku2,'rnote',n2.slice(0,300));drawBo();toast(L('Sent back with your note','ส่งกลับพร้อมบันทึกแล้ว'));return}
+});
 function drawShopCfg(){
   $('#bobody').innerHTML=
    '<h3 class="bo-h">'+T('Google Sheet link (orders)','ลิงก์ Google Sheet (รับคำสั่งซื้อ)')+'</h3>'+
@@ -309,7 +367,7 @@ function importCsv(text){
   var r=csvRows(text);if(r.length<2)return 0;var h=r[0].map(function(x){return x.trim().toLowerCase()}),ix=function(n){return h.indexOf(n)};
   var known={};all().forEach(function(p){known[p.sku]=1});var n=0;
   r.slice(1).forEach(function(c){var g=function(n){var i=ix(n);return i>=0?(c[i]||'').trim():''};var sku=g('sku');if(!sku)return;
-    if(!known[sku]){edits.added.push({sku:sku,name:g('name_en')||g('name')||sku,type:g('type')||'worksheet'});known[sku]=1}
+    if(!known[sku]){edits.added.push({sku:sku,name:g('name_en')||g('name')||sku,type:g('type')||'worksheet',review:'wait',rinfo:{by:SS.get('tsk-staff')||'Admin',at:new Date().toISOString(),set:'CSV'}});known[sku]=1}
     var o={};if(g('name_th'))o.name_th=g('name_th');if(g('price_thb')||g('price'))o.price=+(g('price_thb')||g('price'));
     if(g('age_min_months'))o.age_min=Math.round(+g('age_min_months')/12);if(g('age_max_months'))o.age_max=Math.round(+g('age_max_months')/12);
     if(g('age_min'))o.age_min=+g('age_min');if(g('age_max'))o.age_max=+g('age_max');
@@ -319,7 +377,7 @@ function importCsv(text){
     edits.over[sku]=Object.assign(edits.over[sku]||{},o);n++});
   saveEdits();return n}
 function exportFile(){
-  var keep=['sku','name','type','name_th','desc','sale','price','age_min','age_max','skills','tags','img','file','hide'];
+  var keep=['sku','name','type','name_th','desc','sale','price','age_min','age_max','skills','tags','img','samples','file','hide','review','rinfo','rnote','pend','ok'];
   var lines=all().map(function(p){var o={};keep.forEach(function(k){var v=p[k];if(v===''||v==null||(Array.isArray(v)&&!v.length)||v===false)return;if(k==='sale'&&v==='ship')return;if(k==='file'&&saleOf(p)!=='free')return;o[k]=v});return '  '+JSON.stringify(o)});
   var cfg={order:SHOP.order};if(SHOP.api)cfg.api=SHOP.api;if(SHOP.pay)cfg.pay=SHOP.pay;if(staffList().length)cfg.staff=staffList();
   var txt='/* Tiny Steps Kids product catalog. Published from the back office '+new Date().toISOString().slice(0,10)+'. */\nwindow.TSK_SHOP='+JSON.stringify(cfg)+';\nwindow.TSK_PRODUCTS=[\n'+lines.join(',\n')+'\n];\n';
@@ -348,7 +406,7 @@ document.addEventListener('click',function(e){
     k.setAttribute('aria-pressed',k.getAttribute('aria-pressed')!=='true');return}
   if(e.target.id==='boexp'){exportFile();return}
   if(e.target.id==='boadd'){var sku=prompt(L('New SKU','รหัสสินค้า (SKU) ใหม่'));if(!sku)return;sku=sku.trim();if(bySku(sku)){toast(L('SKU already exists','มีรหัสนี้แล้ว'));return}
-    edits.added.push({sku:sku,name:sku,type:bo.type==='all'?'worksheet':bo.type});saveEdits();bo.q=sku;drawProducts();return}
+    edits.added.push({sku:sku,name:sku,type:bo.type==='all'?'worksheet':bo.type,review:'wait',rinfo:{by:SS.get('tsk-staff')||'Admin',at:new Date().toISOString()}});saveEdits();bo.q=sku;drawProducts();toast(L('Added. Fill in the details and sample pictures, then the teacher checks it in Check before sale.','เพิ่มแล้ว กรอกรายละเอียดและใส่รูปตัวอย่าง แล้วให้ครูตรวจในแท็บ ตรวจก่อนขาย'));return}
   if(e.target.closest('[data-reset]')){if(confirm(L('Undo every product edit on this device?','ล้างการแก้ไขสินค้าทั้งหมดในเครื่องนี้?'))){edits={over:{},added:[]};saveEdits();drawProducts()}return}
   if(e.target.id==='bosavecfg'){SHOP.order=$('#boorder').value.trim()||SHOP.order;SHOP.api=$('#boapi').value.trim();SHOP.pay=$('#bopay').value.trim();store(CFGKEY,{order:SHOP.order,api:SHOP.api,pay:SHOP.pay,staff:staffList()});toast(L('Saved','บันทึกแล้ว'))}
 });
@@ -373,18 +431,23 @@ function shrinkImg(file,max,cb){var r=new FileReader();r.onerror=function(){cb(n
   var k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
   var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
   var u=c.toDataURL('image/webp',.8);if(u.indexOf('data:image/webp')!==0)u=c.toDataURL('image/jpeg',.82);cb(u)};im.src=r.result};r.readAsDataURL(file)}
-function openPd(sku){var p=all().filter(function(q){return q.sku===sku})[0];if(!p)return;var t=TYPES[p.type]||TYPES.worksheet,sale=saleOf(p);
+function openPd(sku){var p=all().filter(function(q){return q.sku===sku})[0];if(!p||(!live(p)&&!authed()))return;var t=TYPES[p.type]||TYPES.worksheet,sale=saleOf(p);
   var age=(p.age_min!=null&&p.age_min!=='')?(p.age_min+(p.age_max?'–'+p.age_max:'+')+' '+T('yrs','ปี')):'';
   var L0=skLevels(p);if(!age&&L0&&L0.est)age=T('about ','ประมาณ ')+L0.a+'–'+L0.b+' '+T('yrs','ปี');
   var el=$('#pd');if(!el){el=document.createElement('div');el.id='pd';el.className='pd-wrap';document.body.appendChild(el)}
   var tags=(p.skills||[]).map(function(s){return '<span>'+T(SKN[s][0],SKN[s][1])+'</span>'}).join('')+((p.tags||[]).indexOf('allround')>=0?'<span>All-around</span>':'');
   el.innerHTML='<div class="pd-card" role="dialog" aria-modal="true"><button class="pd-x" data-pdx="1" aria-label="close">✕</button>'+
-   '<div class="pd-img" style="background:'+t[3]+'">'+(p.img?'<img src="'+esc(p.img)+'" alt="">':'<span>'+t[2]+'</span>')+'</div>'+
+   '<div class="pd-img" style="background:'+t[3]+'">'+(pimg(p)?'<img src="'+esc(pimg(p))+'" alt="">':'<span>'+t[2]+'</span>')+'</div>'+
    '<div class="pd-b"><small>'+T(t[0],t[1])+' · '+esc(p.sku)+(age?' · '+age:'')+'</small><h3>'+esc(pname(p))+'</h3><div class="psale s-'+sale+'">'+T(SALE[sale][0],SALE[sale][1])+'</div>'+
-   (tags?'<div class="ptags">'+tags+'</div>':'')+skBars(p)+(p.desc?'<p class="pd-d">'+esc(p.desc).replace(/\n/g,'<br>')+'</p>':'<p class="pd-d muted">'+T('More details coming soon. Ask us in chat anytime.','รายละเอียดเพิ่มเติมเร็วๆ นี้ สอบถามทางแชทได้เลย')+'</p>')+
+   (tags?'<div class="ptags">'+tags+'</div>':'')+sampleStrip(p.samples,T('Sample pages inside','ตัวอย่างข้างใน'))+skBars(p)+(p.desc?'<p class="pd-d">'+esc(p.desc).replace(/\n/g,'<br>')+'</p>':'<p class="pd-d muted">'+T('More details coming soon. Ask us in chat anytime.','รายละเอียดเพิ่มเติมเร็วๆ นี้ สอบถามทางแชทได้เลย')+'</p>')+
    '<div class="pfoot">'+(sale==='free'?'<span class="pp">'+T('Free','ฟรี')+'</span>':p.price?'<span class="pp">'+baht(p.price)+'</span>':'<span class="pp ask">'+T('Ask for price','สอบถามราคา')+'</span>')+
    buyCtl(p)+'</div>'+(inCart(p.sku)?'<button class="pd-go" data-pdcart="1">🛒 '+T('Go to cart','ไปที่ตะกร้า')+'</button>':'')+'</div></div>';
   el.hidden=false;document.body.style.overflow='hidden'}
+/* sample pictures: a row of thumbnails, tap one to see it big */
+function sampleStrip(list,label,rm){if(!Array.isArray(list)||!list.length)return '';
+  return '<div class="smp">'+(label?'<b>'+label+'</b>':'')+'<div class="smp-r">'+list.map(function(u,i){return '<span class="smp-i"><img src="'+esc(u)+'" alt="" data-zoom="'+esc(u)+'" loading="lazy">'+(rm?'<button type="button" data-smprm="'+esc(rm)+'" data-i="'+i+'" aria-label="remove">✕</button>':'')+'</span>'}).join('')+'</div></div>'}
+function zoom(u){var z=document.createElement('div');z.className='zoom';z.innerHTML='<img src="'+esc(u)+'" alt=""><button type="button" aria-label="close">✕</button>';z.addEventListener('click',function(){z.remove()});document.body.appendChild(z)}
+document.addEventListener('click',function(e){var z=e.target.closest&&e.target.closest('[data-zoom]');if(z){e.preventDefault();e.stopPropagation();zoom(z.dataset.zoom)}},true);
 function closePd(){var el=$('#pd');if(el){el.hidden=true;document.body.style.overflow=$('#co').hidden?'':'hidden'}}
 document.addEventListener('click',function(e){var t=e.target;
   if(t.closest('#pd')){if(t.closest('[data-pdx]')||t.id==='pd')setTimeout(closePd,0);return}
@@ -475,7 +538,7 @@ document.addEventListener('click',function(e){
 /* ---------- start ---------- */
 var lang=load('tsk-lang',null);if(lang&&lang!=='en'&&_set)_set(lang);
 initShop();drawUserBtn();
-function route(){var h=location.hash;if(/(^|#)(login|signup)\b/.test(h))openLogin(/signup/.test(h)?'up':'in',(h.match(/back=(\w+)/)||[])[1]||'');if(/(^|#)admin\b/.test(h))openBo();if(/(^|#)(cart|myorders)\b/.test(location.hash))openCo(/myorders/.test(location.hash)?'mine':'cart');var pm=h.match(/(?:^|#)p=([^&#]+)/);if(pm){var ps=decodeURIComponent(pm[1]);var sh=document.getElementById('shop');if(sh)sh.scrollIntoView();setTimeout(function(){openPd(ps)},50)}}
+function route(){var h=location.hash;if(/(^|#)(login|signup)\b/.test(h))openLogin(/signup/.test(h)?'up':'in',(h.match(/back=(\w+)/)||[])[1]||'');if(/(^|#)admin\b/.test(h)){var at=h.match(/admin=(\w+)/);if(at)bo.tab=at[1];openBo()}if(/(^|#)(cart|myorders)\b/.test(location.hash))openCo(/myorders/.test(location.hash)?'mine':'cart');var pm=h.match(/(?:^|#)p=([^&#]+)/);if(pm){var ps=decodeURIComponent(pm[1]);var sh=document.getElementById('shop');if(sh)sh.scrollIntoView();setTimeout(function(){openPd(ps)},50)}}
 window.addEventListener('hashchange',route);route();
 /* cart changed in another tab (e.g. recs.js on the test or INNR16 result page) */
 window.addEventListener('storage',function(e){if(e.key===CART){cart=load(CART,[]);drawCartBtn()}});
