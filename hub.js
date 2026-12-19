@@ -234,6 +234,8 @@ function drawHome(){
     '<h3 class="bo-h">'+T('Worksheets & games','Worksheet และเกม')+'</h3><div class="bo-tiles">'+
     tile('✨','Create worksheets','สร้าง Worksheet','Make sets by hand or with AI, preview and print.','สร้างชุด Worksheet เองหรือให้ AI ช่วย ดูตัวอย่างและพิมพ์',APP+'#adm=create')+
     tile('📚','Game & picture library','คลังเกมและรูปภาพ','Edit games, AI pictures and toy coverage.','แก้เกม รูป AI และดูว่าของเล่นครอบคลุมทักษะไหน',APP+'#adm=library')+
+    tile('🎨','AI cartoon pictures','AI สร้างรูปการ์ตูน','Ask for e.g. 10 animals, approve them, then use them as a picture pack in Worksheets.','สั่งเช่น สัตว์ 10 ชนิด ตรวจแล้วกดอนุมัติ แล้วใช้เป็นชุดรูปใน Worksheet',APP+'#adm=library&ai=pics')+
+    tile('📝','AI parent report','AI เขียนรายงานผู้ปกครอง','Paste a result code; AI drafts Worksheets (one game each) and a report you edit before sending.','วางรหัสผลของเด็ก AI ร่าง Worksheet (1 เกมต่อชุด) และรายงานให้แก้ก่อนส่ง',APP+'#adm=create')+
     tile('🧪','Coding & Thinking Lab','Coding & Thinking Lab','Check the lab activities.','ดูกิจกรรมใน Lab',APP+'#adm=lab')+
     tile('⚙️','Worksheet settings','ตั้งค่า Worksheet','Set prices, logo, Google Sheet link and AI keys.','ตั้งราคาชุด โลโก้ ลิงก์ Google Sheet และคีย์ AI',APP+'#adm=settings')+
     '</div><h3 class="bo-h">'+T('Customers & shop','ลูกค้าและร้านค้า')+'</h3><div class="bo-tiles">'+

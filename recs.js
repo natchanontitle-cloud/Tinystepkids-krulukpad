@@ -109,6 +109,20 @@ function pick(o){
   return {toys:toys,sheets:sheets,focus:focus,more:more,all:sc,total:list.length,fit:sc.filter(function(x){return x.d===0}).length};
 }
 
+/* ---------- no product fits -> ask the teacher's AI for a custom Worksheet (CONTRACT: ws_requests, note "AUTO") ----------
+ * Fires when real skill scores exist and no in-age product trains the weakest skill well (skill score 4+), or nothing fits the age.
+ * Sends only age + skill codes (TSKW1 code), never the child's name. Once per device per age/skills for 14 days. */
+function gapOf(r,age,o){if(!o.skills||!r.focus.length)return null;var i=SK.indexOf(r.focus[0]);
+  var good=r.all.some(function(x){return x.d===0&&x.f.sk[i]>=4});return good&&r.fit?null:r.focus}
+function apiUrl(){var s=window.TSK_SHOP||{};if(s.api)return s.api;try{var c=JSON.parse(localStorage.getItem('tsk-shop-v1')||'{}');return (c&&c.api)||''}catch(e){return ''}}
+function autoReq(gap,age,st){var a=Math.max(1,Math.min(16,Math.round(age))),sig=a+'.'+gap.join('-'),seen={};
+  try{seen=JSON.parse(localStorage.getItem('tsk-autoreq')||'{}')||{}}catch(e){}
+  if(seen[sig]&&Date.now()-seen[sig].t<14*864e5){st.code=seen[sig].c;st.sent=true;return}
+  var u=apiUrl();if(!u)return;
+  var code='TSKW1.'+a+'.'+gap.join('-')+'.animals.'+Math.random().toString(36).slice(2,7).toUpperCase();st.code=code;
+  fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'wsreq',code:code,site:'auto',note:'AUTO: ไม่มีสินค้าที่ตรงกับวัย '+a+' ปี ด้าน '+gap.join(', ')})})
+   .then(function(r){return r.json()}).then(function(j){if(j&&j.ok){st.sent=true;seen[sig]={t:Date.now(),c:code};try{localStorage.setItem('tsk-autoreq',JSON.stringify(seen))}catch(e){}if(st.redraw)st.redraw()}}).catch(function(){})}
+
 /* ---------- view ---------- */
 var CSS='.tskr{font:inherit;color:#24323c;margin-top:14px;text-align:left}.tskr h4{margin:0 0 4px;font-size:17px}.tskr .tskr-s{font-size:13px;color:#4b5b66;margin:0 0 10px}'+
 '.tskr-kid{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#f5faff;border:1px solid #dcecf7;border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:13.5px}'+
@@ -150,8 +164,11 @@ function mount(el,o){
   var th=(o.lang||'th')!=='en',T=function(e,t){return th?t:e};
   var kid=o.kid||getKid()||{};
   var box=document.createElement('div');box.className='tskr';el.appendChild(box);
+  var auto={redraw:function(){draw()}};
   function draw(){
     var m=ageMonths(kid),age=m!=null?m/12:(o.ageY!=null?o.ageY:5),r=pick({ageY:age,skills:o.skills,temper:o.temper});
+    var gap=gapOf(r,age,o);if(gap&&!auto.code&&o.autoReq!==false)autoReq(gap,age,auto);
+    var autoBox=gap&&auto.sent?'<p class="tskr-f">🧑‍🏫 '+T('The shop has nothing that fits '+gap.map(function(k){return SKN[k][0]}).join(' and ')+' at this age yet, so the teacher\'s AI is drafting a custom Worksheet. The teacher checks it first, then it appears in the shop. Code ','ร้านยังไม่มีชุดที่ตรงกับด้าน'+gap.map(function(k){return SKN[k][1]}).join(' และ ')+'สำหรับวัยนี้ ครูให้ AI ร่าง Worksheet เฉพาะน้องแล้ว ครูจะตรวจก่อนแล้วนำขึ้นร้าน รหัสคำขอ ')+'<b>'+esc(auto.code)+'</b></p>':'';
     var who=kid.g==='b'?T('your boy','น้องผู้ชาย'):kid.g==='g'?T('your girl','น้องผู้หญิง'):T('your child','น้อง');
     var yr=new Date().getFullYear(),ys=[];for(var y=yr;y>=yr-18;y--)ys.push(y);
     var card=function(x,lab,rank,why){var p=x.p,f=x.f,nm=th&&p.name_th?p.name_th:p.name,pi=p.img||(p.samples||[])[0]||'',img=pi?(/^(data:|https?:)/.test(pi)?pi:HUB+pi):'',u=HUB+'#p='+encodeURIComponent(p.sku),free=p.sale==='free',inc=inCart(p.sku);
@@ -180,7 +197,7 @@ function mount(el,o){
       '<button type="button" class="tskr-buy" data-set="'+esc(set.map(function(x){return x.p.sku}).join('|'))+'">'+T('Add the whole set to cart','ใส่ตะกร้าทั้งชุด')+'</button></div>':'';
     if(mode==='admin'){box.innerHTML='<h4>🎁 '+T('Kru Lukpad will pick toys for ','ครูลูกปัทจะช่วยเลือกของเล่นให้')+who+'</h4><p class="tskr-s">'+T('Tell Tiny Smart a little more and the teacher picks the best toys and Worksheets for your child.','เล่าให้ Tiny Smart ฟังอีกนิด แล้วครูจะเลือกของเล่นและ Worksheet ที่เหมาะกับน้องที่สุดให้ค่ะ')+'</p>'+how;return}
     box.innerHTML='<h4>🎁 '+T('Toys and Worksheets picked for ','ของเล่นและ Worksheet ที่เหมาะกับ')+who+(m!=null?T(', age ',' วัย ')+ageText(m,th):'')+'</h4>'+
-     (r.focus.length?'<p class="tskr-f">🎯 '+T('From the result, build up: ','จากผลทดสอบ ควรเสริม: ')+r.focus.map(function(k){return '<b>'+SKN[k][th?1:0]+'</b>'}).join(T(' and ',' และ '))+'</p>':'')+'<p class="tskr-s">'+(o.temper&&!o.skills?T('Picked by age and how your child likes to play.','เลือกจากวัยและสไตล์การเล่นของน้อง'):T('Picked by age, with more weight on the skills that need support.','เลือกจากวัย และเน้นทักษะที่ควรเสริม'))+'</p>'+
+     (r.focus.length?'<p class="tskr-f">🎯 '+T('From the result, build up: ','จากผลทดสอบ ควรเสริม: ')+r.focus.map(function(k){return '<b>'+SKN[k][th?1:0]+'</b>'}).join(T(' and ',' และ '))+'</p>':'')+autoBox+'<p class="tskr-s">'+(o.temper&&!o.skills?T('Picked by age and how your child likes to play.','เลือกจากวัยและสไตล์การเล่นของน้อง'):T('Picked by age, with more weight on the skills that need support.','เลือกจากวัย และเน้นทักษะที่ควรเสริม'))+'</p>'+
      (o.editable!==false?'<div class="tskr-kid"><span>'+T('Born','เกิดเดือน')+'</span><select data-k="bm"><option value="">'+T('Month','เดือน')+'</option>'+MON.map(function(x,i){return '<option value="'+i+'"'+(String(kid.bm)===String(i)?' selected':'')+'>'+x[th?1:0]+'</option>'}).join('')+'</select>'+
       '<select data-k="by"><option value="">'+T('Year','ปี')+'</option>'+ys.map(function(y){return '<option value="'+y+'"'+(+kid.by===y?' selected':'')+'>'+(th?y+543:y)+'</option>'}).join('')+'</select>'+
       (TSK_RECS.GENDER?'<span class="tskr-g" role="group" aria-label="'+T('Gender (optional)','เพศ (ไม่บังคับ)')+'">'+[['b','Boy','ชาย'],['g','Girl','หญิง'],['','Prefer not to say','ไม่ระบุ']].map(function(g){return '<button type="button" data-g="'+g[0]+'" aria-pressed="'+((kid.g||'')===g[0])+'">'+g[th?2:1]+'</button>'}).join('')+'</span>':'')+
