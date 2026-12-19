@@ -194,9 +194,11 @@ function ruleReply(need){
 /* ---------- LLM through the shop's Apps Script (optional) ---------- */
 var aiOff=false;
 function apiUrl(){var s=window.TSK_SHOP||{};if(s.api)return s.api;try{var c=JSON.parse(ls('tsk-shop-v1')||'{}');if(c&&c.api)return c.api}catch(e){}try{var a=JSON.parse(ls('wsgen3-adm')||'{}');return (a.sheet&&a.sheet.url)||''}catch(e){return ''}}
-function engine(){return !aiOff&&apiUrl()?'llm':'rules'}
+/* AI chat can live in its own Apps Script (TSK_SHOP.ai); otherwise the shop's script answers chat too */
+function aiUrl(){var s=window.TSK_SHOP||{};if(s.ai)return s.ai;try{var c=JSON.parse(ls('tsk-shop-v1')||'{}');if(c&&c.ai)return c.ai}catch(e){}return apiUrl()}
+function engine(){return !aiOff&&aiUrl()?'llm':'rules'}
 function askLLM(need,cands){
-  var u=apiUrl();if(aiOff||!u)return Promise.reject(new Error('off'));
+  var u=aiUrl();if(aiOff||!u)return Promise.reject(new Error('off'));
   var body={action:'chat',site:site,lang:lang(),need:need,
     courses:COURSES.map(function(c){return {name:c[th()?'th':'en'],sessions:c.n,priceTHB:c.price}}),
     known:{concerns:slots.notes,age:slots.age,focus:slots.skills,allRound:slots.all,gift:slots.gift,type:slots.type,kidWord:kidWord(),temper:slots.temper,fromTest:slots.fromTest},

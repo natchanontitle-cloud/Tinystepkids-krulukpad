@@ -10,7 +10,7 @@ var TEST='https://natchanontitle-cloud.github.io/Tinysteptest/';
 var INNR='https://natchanontitle-cloud.github.io/MBTI-TT/';
 var ADMIN_H=1064678636; /* same admin login as the worksheet app */
 var KEY='tsk-products-v1', CFGKEY='tsk-shop-v1', CART='tsk-cart-v1', MINE='tsk-myorders-v1';
-var SHOP=Object.assign({order:'https://m.me/tinystepkidsbykrulukpad',api:'',pay:'',line:''},window.TSK_SHOP||{});
+var SHOP=Object.assign({order:'https://m.me/tinystepkidsbykrulukpad',api:'',pay:'',line:'',ai:''},window.TSK_SHOP||{});
 var SK=['FM','EF','LG','LN','CR','SE'];
 var SKN={FM:['Fine motor','กล้ามเนื้อมือ'],EF:['Focus & planning','สมาธิและการวางแผน'],LG:['Logic & math','ตรรกะและคณิต'],LN:['Language','ภาษา'],CR:['Creativity','ความคิดสร้างสรรค์'],SE:['Social & emotional','อารมณ์และสังคม']};
 var TYPES={book:['Books','หนังสือ','📘','#eaf4ff'],boardgame:['Board games','บอร์ดเกม','🎲','#fff4e6'],ziplock:['Play kits','ชุดเกมเล่นมือ','🧩','#eafbf3'],worksheet:['Worksheets','Worksheet','✏️','#f5f0ff']};
@@ -420,6 +420,9 @@ function drawShopCfg(){
    '<h3 class="bo-h">'+T('Google Sheet link (orders)','ลิงก์ Google Sheet (รับคำสั่งซื้อ)')+'</h3>'+
    '<div class="bo-bar"><input id="boapi" style="flex:1;min-width:240px" placeholder="https://script.google.com/macros/s/…/exec" value="'+esc(SHOP.api||api())+'"></div>'+
    '<p class="bo-help">'+T('Same web app link as the worksheet app. Paste the latest Apps Script from the worksheet app settings and deploy a new version, so the Sheet can take orders.','ใช้ลิงก์เดียวกับแอป Worksheet ให้คัดลอกโค้ด Apps Script ฉบับล่าสุดจากหน้าตั้งค่าแอป Worksheet ไปวางแทนของเดิมแล้วกด Deploy เวอร์ชันใหม่ ชีตจึงจะรับคำสั่งซื้อได้')+' <a href="'+APP+'#adm=settings">'+T('Open worksheet settings','เปิดตั้งค่าแอป Worksheet')+'</a></p>'+
+   '<h3 class="bo-h">'+T('AI chat link (Tiny Smart)','ลิงก์ AI แชท (Tiny Smart)')+'</h3>'+
+   '<div class="bo-bar"><input id="boai" style="flex:1;min-width:240px" placeholder="https://script.google.com/macros/s/…/exec" value="'+esc(SHOP.ai||'')+'"></div>'+
+   '<p class="bo-help">'+T('Web app link of the Apps Script that has the AI key (llm-gateway). Leave empty to use the orders link above.','ลิงก์ web app ของ Apps Script ที่ใส่คีย์ AI ไว้ (llm-gateway) ถ้าว่างจะใช้ลิงก์ชีตด้านบนแทน')+'</p>'+
    '<h3 class="bo-h">'+T('Payment details shown at checkout','ข้อมูลการชำระเงินที่ลูกค้าเห็นตอนสั่งซื้อ')+'</h3>'+
    '<textarea id="bopay" rows="3" style="width:100%;border:2px solid #e8f4fd;border-radius:12px;padding:10px;font:700 14px var(--f)" placeholder="'+L('e.g. bank, account name, account number or PromptPay','เช่น ธนาคาร ชื่อบัญชี เลขบัญชี หรือพร้อมเพย์')+'">'+esc(SHOP.pay)+'</textarea>'+
    '<h3 class="bo-h">'+T('Chat link','ลิงก์แชท')+'</h3>'+
@@ -447,7 +450,7 @@ function importCsv(text){
 function exportFile(){
   var keep=['sku','name','type','name_th','desc','sale','price','age_min','age_max','skills','tags','img','samples','file','hide','review','rinfo','rnote','pend','ok'];
   var lines=all().map(function(p){var o={};keep.forEach(function(k){var v=p[k];if(v===''||v==null||(Array.isArray(v)&&!v.length)||v===false)return;if(k==='sale'&&v==='ship')return;if(k==='file'&&saleOf(p)!=='free')return;o[k]=v});return '  '+JSON.stringify(o)});
-  var cfg={order:SHOP.order};if(SHOP.api)cfg.api=SHOP.api;if(SHOP.pay)cfg.pay=SHOP.pay;if(SHOP.line)cfg.line=SHOP.line;if(staffList().length)cfg.staff=staffList();
+  var cfg={order:SHOP.order};if(SHOP.api)cfg.api=SHOP.api;if(SHOP.pay)cfg.pay=SHOP.pay;if(SHOP.line)cfg.line=SHOP.line;if(SHOP.ai)cfg.ai=SHOP.ai;if(staffList().length)cfg.staff=staffList();
   var txt='/* Tiny Steps Kids product catalog. Published from the back office '+new Date().toISOString().slice(0,10)+'. */\nwindow.TSK_SHOP='+JSON.stringify(cfg)+';\nwindow.TSK_PRODUCTS=[\n'+lines.join(',\n')+'\n];\n';
   var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/javascript'}));a.download='products.js';document.body.appendChild(a);a.click();a.remove();
   toast(L('products.js downloaded. Send it to Claude to publish.','ดาวน์โหลด products.js แล้ว ส่งไฟล์นี้ให้ Claude เพื่อขึ้นเว็บได้เลย'))}
@@ -476,7 +479,7 @@ document.addEventListener('click',function(e){
   if(e.target.id==='boadd'){var sku=prompt(L('New SKU','รหัสสินค้า (SKU) ใหม่'));if(!sku)return;sku=sku.trim();if(bySku(sku)){toast(L('SKU already exists','มีรหัสนี้แล้ว'));return}
     edits.added.push({sku:sku,name:sku,type:bo.type==='all'?'worksheet':bo.type,review:'wait',rinfo:{by:SS.get('tsk-staff')||'Admin',at:new Date().toISOString()}});saveEdits();bo.q=sku;drawProducts();toast(L('Added. Fill in the details and sample pictures, then the teacher checks it in Check before sale.','เพิ่มแล้ว กรอกรายละเอียดและใส่รูปตัวอย่าง แล้วให้ครูตรวจในแท็บ ตรวจก่อนขาย'));return}
   if(e.target.closest('[data-reset]')){if(confirm(L('Undo every product edit on this device?','ล้างการแก้ไขสินค้าทั้งหมดในเครื่องนี้?'))){edits={over:{},added:[]};saveEdits();drawProducts()}return}
-  if(e.target.id==='bosavecfg'){SHOP.order=$('#boorder').value.trim()||SHOP.order;SHOP.api=$('#boapi').value.trim();SHOP.pay=$('#bopay').value.trim();var ln=$('#boline').value.trim();if(ln&&ln[0]!=='@')ln='@'+ln;SHOP.line=/^@[\w.\-]{2,40}$/.test(ln)?ln:'';window.TSK_SHOP=Object.assign(window.TSK_SHOP||{},{line:SHOP.line});store(CFGKEY,{order:SHOP.order,api:SHOP.api,pay:SHOP.pay,line:SHOP.line,staff:staffList()});toast(L('Saved','บันทึกแล้ว'))}
+  if(e.target.id==='bosavecfg'){SHOP.order=$('#boorder').value.trim()||SHOP.order;SHOP.api=$('#boapi').value.trim();SHOP.pay=$('#bopay').value.trim();var ai=$('#boai').value.trim();SHOP.ai=/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(ai)?ai:'';var ln=$('#boline').value.trim();if(ln&&ln[0]!=='@')ln='@'+ln;SHOP.line=/^@[\w.\-]{2,40}$/.test(ln)?ln:'';window.TSK_SHOP=Object.assign(window.TSK_SHOP||{},{line:SHOP.line,ai:SHOP.ai});store(CFGKEY,{order:SHOP.order,api:SHOP.api,pay:SHOP.pay,line:SHOP.line,ai:SHOP.ai,staff:staffList()});toast(L('Saved','บันทึกแล้ว'))}
 });
 document.addEventListener('change',function(e){var x=e.target;if(!x.closest||!x.closest('#bo'))return;
   if(x.dataset&&x.dataset.file!==undefined){var sku=x.dataset.file,url=x.value.trim();if(!akey()){toast(L('Open the Orders tab with the admin key first.','เปิดแท็บคำสั่งซื้อด้วย ADMIN_KEY ก่อน'));return}
