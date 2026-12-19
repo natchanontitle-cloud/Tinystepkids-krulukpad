@@ -34,6 +34,9 @@ h2 small{font-family:'Noto Sans Thai Looped',sans-serif;font-size:13px;color:var
 .btn.alt{background:#fff;color:var(--acc);border:1.5px solid var(--acc)}
 .note{margin-top:28px;background:#f3fafe;border:1px solid var(--line);border-radius:16px;padding:14px 18px;font-size:14px;color:var(--mut)}
 .note b{color:var(--ink)}
+.see{display:grid;grid-template-columns:1fr 1.2fr;gap:14px}@media(max-width:700px){.see{grid-template-columns:1fr}}
+.see .card ul{color:var(--ink)}.see .adm{border:2px solid var(--acc);background:#f3fafe}
+.cflow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-top:14px;font-size:14px}.cflow span{background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 14px}.cflow b{color:var(--acc);font-size:18px}
 footer{text-align:center;font-size:12px;color:var(--mut);padding:0 16px 30px}
 </style>
 </head>
@@ -103,6 +106,13 @@ footer{text-align:center;font-size:12px;color:var(--mut);padding:0 16px 30px}
       <div class="btns"><a class="btn" href="https://claude.ai/artifact/CXzgyfHv7gD9nH7RNDY8tM">สไลด์</a><a class="btn alt" href="https://claude.ai/artifact/8879vX2BoQMCM6Q2Yi93TS">คู่มือ 1 หน้า</a><a class="btn alt" href="https://claude.ai/artifact/TFuPW2NVLDxcUNPGxZwJ93">โพย</a></div>
     </div>
   </div>
+
+  <h2>👀 ใครเห็นอะไร <small>ผู้ปกครองเห็นส่วนของตัวเอง ครูเห็นทั้งหมด</small></h2>
+  <div class="see">
+    <div class="card"><h3>👨‍👩‍👧 ผู้ปกครองและเด็ก</h3><ul><li>INNR16 แบบทดสอบนิสัย</li><li>แบบประเมินพัฒนาการ</li><li>ร้านค้า + แชท Tiny Smart</li><li>ขอ Worksheet ได้ แต่สร้างเองไม่ได้</li><li><b>การ์ดของลูก</b> ได้รับหลังครูอนุมัติแล้ว</li></ul></div>
+    <div class="card adm"><h3>👩‍🏫 ครูและแอดมิน: เห็นทุกอย่างทางซ้าย และเพิ่ม</h3><ul><li><b>คิวของครู</b>: AI ร่างว่าเด็กแต่ละคนควรเสริมด้านไหน</li><li>การ์ดเด็กฉบับร่าง: ด้านเด่น, ถนัดอะไร, วิธีรับมือ, ชวนฝึกเพิ่ม</li><li>หลังบ้าน: สินค้า ราคา คำสั่งซื้อ ทีมงาน</li><li>โรงผลิต Worksheet + ผู้ช่วย AI</li></ul></div>
+  </div>
+  <div class="cflow"><span>🤖 AI ร่างการ์ดของเด็ก</span><b>→</b><span>👩‍🏫 ครูตรวจ แก้ อนุมัติ</span><b>→</b><span>📲 ส่งการ์ดให้แม่และน้องเก็บไว้</span></div>
 
   <div class="note"><b>จำง่ายๆ:</b> ผู้ปกครองเริ่มที่การ์ด 1 แล้วไป 2 และจบที่ 3 ส่วนครูใช้การ์ด 4 กับ 5 · AI ช่วยแนะนำและร่างงาน แต่ทุกอย่างที่ขายหรือพิมพ์ต้องผ่านครูก่อน · ข้อมูลลูกเก็บแค่ชื่อเล่นกับอายุ</div>
 </main>
