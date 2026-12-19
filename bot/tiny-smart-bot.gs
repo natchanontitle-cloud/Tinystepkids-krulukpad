@@ -127,7 +127,7 @@ function botRun_(C, q, b) {
     var d = C.wsDone({ code: code, saved: !!(s && s.ok) });
     o = { text: d.reply, links: d.links, chips: d.chips };
   } else if (!r.rule) {
-    o = { text: r.reply, links: r.links, chips: r.chips };
+    o = { text: r.reply, links: r.links, chips: r.chips, cards: (r.cards || []).map(C.card) };
   } else {
     var j = null;
     if (r.llm && typeof chat_ === 'function') {
