@@ -202,3 +202,8 @@ button [data-lang],label.bo-btn [data-lang]{pointer-events:none}
 .co-n:focus-visible{outline:3px solid var(--purple);outline-offset:2px;border-radius:8px}
 .co-it small.co-sk{color:#6d28d9}
 .co-it small.co-more{color:var(--purple)}
+
+.bo-ai{background:linear-gradient(120deg,#AEE6F5,#d4f0ff 55%,#fff);border:1px solid #dcecf7;border-radius:20px;padding:16px 18px;margin-bottom:18px}
+.bo-ai-s{margin:6px 0;font-size:14px;color:#4b5b66}.bo-ai-s a{color:#5b2fd6;font-weight:700}
+.bo-ai-f{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.bo-ai-f input{flex:1;min-width:220px;font:inherit;font-size:15px;padding:10px 14px;border-radius:999px;border:1.5px solid #cfe6f3;background:#fff}
+.bo-ai-f button{font:inherit;font-weight:700;padding:10px 16px;border-radius:999px;border:1.5px solid #8B5CF6;background:#fff;color:#5b2fd6;cursor:pointer}.bo-ai-f button.pri{background:#8B5CF6;color:#fff}

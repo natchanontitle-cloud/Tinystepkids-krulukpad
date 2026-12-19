@@ -40,6 +40,8 @@ function guess(sku){
 }
 function prof(p){var g=guess(p.sku);
   var a=(p.age_min!=null&&p.age_min!=='')?+p.age_min:g.a,b=(p.age_max!=null&&p.age_max!=='')?+p.age_max:(p.age_min!=null&&p.age_min!==''?a+4:g.b);
+  /* ages typed in months by mistake (e.g. 36-72) */
+  if(a>18)a=a/12;if(b>18)b=b/12;if(!(a>=0))a=g.a;if(!(b>=a))b=a+4;
   var sk=Array.isArray(p.skills)&&p.skills.length?SK.map(function(k){return p.skills.indexOf(k)>=0?5:1}):g.sk;
   return {a:a,b:b,sk:sk}}
 
@@ -89,7 +91,10 @@ function pick(o){
     var d=age<f.a?f.a-age:age>f.b?age-f.b:0;
     return {p:p,f:f,d:d,sc:s/n+(tb[p.type]||0)-0.35*d+(p.img?0.15:0)+(p.price?0.02:0),
       why:SK.map(function(k,i){return [k,f.sk[i]*w[i]]}).sort(function(a,b){return b[1]-a[1]}).slice(0,2).map(function(x){return x[0]})}})
-   .filter(function(x){return x.d<=1.5}).sort(function(a,b){return b.sc-a.sc});
+   .sort(function(a,b){return b.sc-a.sc});
+  /* never come back empty: widen the age window until there are at least 6 items (out-of-age items still score lower) */
+  var lim=1.5;while(lim<20&&sc.filter(function(x){return x.d<=lim}).length<6)lim+=1.5;
+  if(lim<20)sc=sc.filter(function(x){return x.d<=lim});
   function top(types,n){var out=[];
     for(var i=0;i<sc.length&&out.length<n;i++){var x=sc[i];if(types.indexOf(x.p.type)<0)continue;
       var ser=x.p.sku.replace(/\s*\d+$/,'');if(seen[ser])continue;seen[ser]=1;out.push(x)}return out}
