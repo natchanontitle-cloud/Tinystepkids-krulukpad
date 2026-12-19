@@ -401,7 +401,7 @@ var FAQ=[
    'ร้านดู 6 ทักษะค่ะ\n• FM กล้ามเนื้อมือ (จับดินสอ ใช้กรรไกร)\n• EF สมาธิและการวางแผน\n• LG ตรรกะและคณิต\n• LN ภาษา\n• CR ความคิดสร้างสรรค์\n• SE อารมณ์และการเข้าสังคม'),chips:START()}}],
  [/worksheet.{0,12}(คือ|อะไร|ยังไง|พิมพ์|ปริ้น|print)|(พิมพ์|ปริ้น).{0,8}(worksheet|แบบฝึก)|what (is|are) (a )?worksheet/i,function(){return {reply:T('Worksheets are printable activity sets made for each age and skill. Physical sets are posted to you; online sets open in "My orders" after payment and you print them at home. The teacher can also make a set just for your child.',
    'Worksheet คือชุดกิจกรรมสำหรับพิมพ์ ทำตามวัยและทักษะค่ะ แบบส่งของจะจัดส่งให้ถึงบ้าน แบบออนไลน์จะเปิดพิมพ์ได้ใน "คำสั่งซื้อของฉัน" หลังชำระเงิน และครูทำชุดเฉพาะของน้องได้ด้วยค่ะ'),chips:DONE()}}],
- [/^(แบบประเมิน|แบบทดสอบ|ทำแบบ|ประเมินพัฒนาการ|ทดสอบ|assessment|test)|ทำแบบ(ประเมิน|ทดสอบ)|แบบประเมิน.{0,8}(ที่ไหน|ยังไง|ฟรี)/i,function(){return {reply:T('The development check is free and takes about 10 minutes. INNR16 child mode shows how your child likes to play. After either one I can explain the result and pick toys.',
+ [/^(แบบประเมิน|แบบทดสอบ|ทำแบบ|ประเมินพัฒนาการ|ทดสอบ|assessment|test)|ทำแบบ(ประเมิน|ทดสอบ)|ทำ(การ)?ทดสอบ|อยาก(ให้ลูก)?(ทำ)?(ทดสอบ|ประเมิน)|ประเมินลูก|ทดสอบ(ให้)?ลูก|แบบประเมิน.{0,8}(ที่ไหน|ยังไง|ฟรี)/i,function(){return {reply:T('The development check is free and takes about 10 minutes. INNR16 child mode shows how your child likes to play. After either one I can explain the result and pick toys.',
    'แบบประเมินพัฒนาการฟรี ใช้เวลาประมาณ 10 นาทีค่ะ ส่วน INNR16 โหมดลูก จะบอกสไตล์การเล่นของน้อง ทำเสร็จแล้ว Tiny Smart สรุปผลและเลือกของเล่นให้ได้เลยค่ะ'),links:[{t:T('Free development check','ทำแบบประเมินฟรี'),u:TEST_URL},{t:'INNR16',u:INNR_URL}],chips:DONE()}}]
 ];
 function faq(q){for(var i=0;i<FAQ.length;i++)if(FAQ[i][0].test(q))return FAQ[i][1](q);
@@ -411,6 +411,41 @@ function faq(q){for(var i=0;i<FAQ.length;i++)if(FAQ[i][0].test(q))return FAQ[i][
       return {reply:T('Yes, we have '+hit.length+' item'+(hit.length>1?'s':'')+' like that. '+(priced?'Prices are on the cards.':'Prices are not online yet: tap to ask the teacher.'),'มีค่ะ ร้านมี '+hit.length+' ชิ้นที่ตรงกัน '+(priced?'ราคาอยู่บนการ์ดเลยค่ะ':'ราคายังไม่ได้ลงเว็บ กดถามครูทางแชทได้เลยค่ะ'))+T(' Tell me your child\'s age and I will say which fits best.',' บอกอายุน้องมาได้ เดี๋ยวช่วยดูว่าชิ้นไหนเหมาะที่สุดค่ะ'),
         cards:cs,links:priced?null:chatLinks(T('Asking the price of ','ขอสอบถามราคา ')+hit.slice(0,4).map(function(p){return p.name}).join(', ')),chips:DONE()}}}
   return null}
+/* A parent describing behaviour (anger, not listening, hurting self...) gets listened to first:
+   reflect, one or two things to try, an ABC-style follow-up, the free check, and a professional when the child gets hurt.
+   Products come only when the parent asks. Never a diagnosis. */
+var BEHAVE=[[/ดื้อ|ไม่ฟัง|ไม่เชื่อฟัง|ต่อต้าน|won.?t listen|defian|stubborn/i,['not listening','ดื้อ ไม่ค่อยฟัง']],
+  [/ไม่ได้ดั[่ง]ใจ|ไม่ได้อย่างใจ|โมโห|อาละวาด|กรี๊ด|ร้องไห้ไม่หยุด|ลงไปนอนดิ้น|ขว้าง|โยนของ|tantrum|meltdown|angry|temper/i,['big anger when things don\'t go their way','โมโหหรืออาละวาดเวลาไม่ได้ดั่งใจ']],
+  [/คุมอารมณ์(ตัวเอง)?ไม่|อารมณ์ร้อน|อารมณ์แปรปรวน|อารมณ์ขึ้นลง|can.?t control (his|her|their) (emotions|feelings)/i,['finding it hard to calm down','ยังคุมอารมณ์ตัวเองได้ไม่ค่อยดี']],
+  [/ถามซ้ำ|พูดซ้ำ|ทำซ้ำๆ|repeat(s|ed)? (the same )?question/i,['asking the same question again and again','ถามคำถามซ้ำๆ']],
+  [/ไม่นิ่ง|อยู่ไม่สุข|สมาธิสั้น|วอกแวกมาก|hyper/i,['hard to stay still','อยู่ไม่นิ่ง']],
+  [/ตีเพื่อน|กัดเพื่อน|ผลักเพื่อน|ตีคนอื่น|ทำร้ายคนอื่น|hits? (other|friends)|bites? (other|friends)/i,['hurting others when upset','ตีหรือทำร้ายคนอื่นเวลาไม่พอใจ']],
+  [/ทำร้าย(ร่างกาย|ตัวเอง)|ตีตัวเอง|โขกหัว|เอาหัวโขก|กัดตัวเอง|หยิกตัวเอง|ข่วนตัวเอง|hurts? (him|her|them)sel|hits? (him|her|them)sel|bang(s|ing)? (his|her|their) head/i,['hurting themselves when angry','ทำร้ายร่างกายตัวเองเวลาโกรธ'],'self']];
+var ABC=function(){return th()?['มักเกิดตอนถูกห้าม','ตอนเหนื่อยหรือหิว','ตอนต้องเลิกเล่น','เกิดได้ทุกเวลา','ทำแบบประเมินอารมณ์และพฤติกรรม','ดูของเล่นช่วยเรื่องอารมณ์']:['Usually when told no','When tired or hungry','When play has to stop','Any time','Take the emotion & behaviour check','Show toys for feelings']};
+function behave(q){
+  if(slots.lastQ==='abc'){slots.lastQ='';
+    if(/ดูของเล่น|ของเล่นช่วย|show toys/i.test(q)){if(slots.skills.indexOf('SE')<0)slots.skills.push('SE');return null}
+    if(/ทำแบบประเมิน|take the/i.test(q))return {reply:T('The free check takes about 10 minutes. The result shows what to support first and stays on your device.','แบบประเมินใช้เวลาประมาณ 10 นาทีค่ะ ผลจะบอกว่าควรช่วยเรื่องไหนก่อน และเก็บไว้ในเครื่องของคุณเท่านั้น'),links:[{t:T('Open the free check','เปิดแบบประเมินฟรี'),u:TEST_URL}],chips:[T('Show toys for feelings','ดูของเล่นช่วยเรื่องอารมณ์'),T('Courses & prices','คอร์สเรียนและราคา')]};
+    var tip=/ห้าม|told no|no\b/i.test(q)?T('When you have to say no, offer two choices you are fine with ("red cup or blue cup?") and say what they CAN do. Stay calm and keep the rule the same every time.','เวลาต้องห้าม ลองให้เลือก 2 ทางที่เรารับได้ เช่น "แก้วแดงหรือแก้วฟ้า" และบอกสิ่งที่ "ทำได้" แทนคำว่า "ห้าม" พูดเสียงนิ่งๆ และใช้กฎเดิมทุกครั้งค่ะ')
+      :/เหนื่อย|หิว|ง่วง|tired|hungry/i.test(q)?T('Feelings explode more when tired or hungry. Keep meals and naps at regular times, and keep big asks for after a snack or a rest.','เด็กอารมณ์ระเบิดง่ายขึ้นตอนเหนื่อยหรือหิว ลองจัดเวลากินและนอนให้สม่ำเสมอ และเลี่ยงขอให้ทำเรื่องยากตอนก่อนกินหรือก่อนนอนค่ะ')
+      :/เลิกเล่น|หยุดเล่น|stop/i.test(q)?T('Give a warning before play ends: "5 more minutes", then a timer the child can see. A small "goodbye toys" routine helps too.','บอกล่วงหน้าก่อนเลิกเล่น เช่น "อีก 5 นาทีนะ" แล้วตั้งนาฬิกาให้น้องเห็น ทำพิธีเล็กๆ อย่าง "บ๊ายบายของเล่น" ช่วยให้เปลี่ยนกิจกรรมง่ายขึ้นค่ะ')
+      :T('Write down for one week when it happens, what came just before, and what happened after. Patterns usually show up, and it helps a lot if you talk to a specialist.','ลองจดสัก 1 สัปดาห์ค่ะ ว่าเกิดตอนไหน ก่อนหน้านั้นเกิดอะไร และหลังจากนั้นเราทำยังไง มักจะเห็นรูปแบบ และช่วยได้มากเวลาไปปรึกษาผู้เชี่ยวชาญค่ะ');
+    return {reply:T('I see. ','เข้าใจแล้วค่ะ ')+tip+'\n'+T('If it keeps happening, Kru Lukpad offers a 1.5-hour consultation for families.','ถ้ายังเกิดบ่อย ครูลูกปัทมีบริการปรึกษาครอบครัว 1.5 ชั่วโมงค่ะ'),
+      links:[{t:T('Free emotion & behaviour check','แบบประเมินอารมณ์และพฤติกรรม (ฟรี)'),u:TEST_URL}].concat(chatLinks(T('I would like advice about my child\'s behaviour','อยากปรึกษาเรื่องพฤติกรรมลูกค่ะ'))),
+      chips:[T('Show toys for feelings','ดูของเล่นช่วยเรื่องอารมณ์'),T('Courses & prices','คอร์สเรียนและราคา'),T('start over','ถามเรื่องใหม่')]}}
+  var hits=BEHAVE.filter(function(b){return b[0].test(q)});
+  if(!hits.length)return null;
+  readSlots(q);if(slots.skills.indexOf('SE')<0)slots.skills.push('SE');slots.behave=true;slots.lastQ='abc';
+  var self=hits.some(function(b){return b[2]==='self'}),age=slots.age!=null?ageTxt():'';
+  var what=hits.map(function(b){return b[1][th()?1:0]}).join(T(', ',' '));
+  var r=T('Thank you for sharing. Your child '+(age?'('+age+') ':'')+'is '+what+'. Many families go through this, and it does not mean you are doing anything wrong.',
+          'ขอบคุณที่เล่าให้ฟังนะคะ '+(age?'น้อง '+age+' ':'น้อง')+what+' หลายบ้านก็เจอเรื่องแบบนี้ค่ะ ไม่ได้แปลว่าคุณพ่อคุณแม่ทำอะไรผิดนะคะ')+'\n'+
+    T('Two things that often help: name the feeling first ("you are angry because…"), then the limit, in a calm voice. And keep a short calm-down routine, like 5 deep breaths together.',
+      'ที่มักช่วยได้คือ บอกความรู้สึกน้องก่อน เช่น "หนูโกรธเพราะ…" แล้วค่อยบอกกติกาด้วยเสียงนิ่งๆ และมีวิธีสงบใจสั้นๆ ที่ทำด้วยกันทุกครั้ง เช่น หายใจลึกๆ 5 ครั้งค่ะ');
+  if(self)r+='\n'+T('Because your child hurts themselves when angry, please talk to a paediatrician or child psychologist. Until then, stay close so they don\'t get hurt, move hard objects away, and stay calm.',
+    'เรื่องที่น้องทำร้ายร่างกายตัวเองเวลาโกรธ ควรปรึกษากุมารแพทย์พัฒนาการหรือนักจิตวิทยาเด็กนะคะ ระหว่างนี้เวลาน้องโกรธ ให้อยู่ใกล้ๆ กันไม่ให้เจ็บ เก็บของแข็งออกห่าง และพูดเสียงเบาๆ ค่ะ');
+  r+='\n'+T('So I can help better: when does it usually happen?','ขอถามเพิ่มอีกนิดนะคะ ส่วนใหญ่เกิดตอนไหนคะ');
+  return {reply:r,links:[{t:T('Free emotion & behaviour check','แบบประเมินอารมณ์และพฤติกรรม (ฟรี)'),u:TEST_URL}],chips:ABC()}}
 /* the message gave nothing the chat can use: say what Tiny Smart can do instead of asking the age again */
 var KNOWN=/เลือก|ตามผล|หนังสือ|บอร์ดเกม|worksheet|ชุดกิจกรรม|ของเล่น|ของขวัญ|รอบด้าน|แบบไหนก็ได้|ไม่แน่ใจ|เพิ่มข้อมูล|ถามเรื่องใหม่|pick|book|board|toy|gift|any kind|not sure/i;
 function notUnderstood(q){var ai=engine()==='llm';
@@ -425,6 +460,7 @@ function turn(q){
     if(!slots.ptypes||!slots.ptypes.length)return {reply:T('Happy to help. Which INNR16 type are you (and your partner)? Type e.g. "dad ESTJ, mum INFP".','ได้เลยค่ะ ครูจะแนะนำวิธีคุยกับลูก และวิธีคุยกันระหว่างพ่อกับแม่ ตาม type INNR16 ของแต่ละคน พิมพ์ได้เลย เช่น "พ่อ ESTJ แม่ INFP"'),
       links:[{t:T('Don\'t know yet? Take INNR16','ยังไม่รู้ type ไปทำ INNR16'),u:INNR_URL}],chips:[]};
     var tr=talkReply();slots.talk=false;slots.ptypes=null;return {reply:tr,chips:DONE()}}
+  var bh=behave(q);if(bh)return bh;
   var fq=(slots.lastQ==='pref'||slots.lastQ==='like')?null:faq(q);if(fq)return fq;
   var before=JSON.stringify(slots);
   if(readSlots(q)==='reset')return {reply:T('Sure. Tell me about your child, or tap below.','ได้เลยค่ะ เล่าเรื่องลูกมาได้เลย หรือเลือกด้านล่างค่ะ'),chips:START()};
@@ -435,7 +471,7 @@ function turn(q){
   if(!need&&adminPicks()){
     if(/เพิ่มข้อมูลให้ครู|add more for the teacher/i.test(q))return {reply:T('Sure, type anything the teacher should know (what your child enjoys, budget, what you already have). I will add it to the report.','ได้เลยค่ะ เล่าเพิ่มได้เลย เช่น น้องชอบเล่นอะไร งบประมาณ หรือของที่มีอยู่แล้ว ครูจะแนบไปในรายงานให้ค่ะ'),chips:[]};
     if(slots.likeAsked&&!slots.theme&&!slots.likeTxt&&slots.lastQ==='like'){slots.likeTxt=clean(q).slice(0,80)}
-    slots.lastQ='';
+    if(slots.lastQ!=='abc')slots.lastQ='';
     if(!slots.type&&!slots.prefAsked){slots.prefAsked=true;slots.lastQ='pref';return {reply:T('Got it. What kind would you like? Then I can pick the right ones.','รับทราบค่ะ อยากได้ของแบบไหนคะ จะได้เลือกให้ตรงใจ'),chips:PREF().concat(ctx&&(ctx.skills||ctx.temper)?[T('Summarise the result','สรุปผลของน้อง')]:[])}}
     if(!slots.theme&&!slots.likeAsked){slots.likeAsked=true;slots.lastQ='like';return {reply:T('Last question: what does your child love right now? e.g. dinosaurs, cars, drawing.','ข้อสุดท้ายค่ะ ตอนนี้น้องชอบอะไรเป็นพิเศษคะ เช่น ไดโนเสาร์ รถ วาดรูป ร้องเพลง'),chips:LIKEC()}}
     return {report:true,rule:ruleReply(''),need:'',cands:candidates(8),llm:true,chips:AFTER()};
@@ -492,9 +528,12 @@ function reportReply(rd,saved,inChat){
       T('Tap LINE or Messenger below to send this to the teacher, who will pick the toys for you.','กด LINE หรือ Messenger ด้านล่าง เพื่อส่งข้อมูลนี้ให้ครู แล้วครูจะเลือกของเล่นให้ค่ะ')),
     links:[{t:'LINE',u:'#line',ho:'line'},{t:'Messenger',u:'#fb',ho:'fb'}],chips:AFTER(),rd:rd,saved:saved}}
 function linksHtml(l){return l&&l.length?'<div class="tskai-btns" style="margin-top:8px">'+l.map(function(a){return a.ho?'<a href="'+esc(a.u)+'" data-ho="'+a.ho+'" class="ho-'+a.ho+'">'+esc(a.t)+'</a>':'<a href="'+esc(a.u)+'" target="_blank" rel="noopener">'+esc(a.t)+'</a>'}).join('')+'</div>':null}
+function relabel(){if(!box)return;var i=box.querySelector('form input'),bt=box.querySelector('form button'),n=box.querySelector('.tskai-n');
+  if(i)i.placeholder=T('Tell me about your child…','เล่าเรื่องลูกให้ครูฟัง…');if(bt)bt.textContent=T('Send','ส่ง');
+  if(n)n.textContent=T('Please don\'t type real names or phone numbers. AI suggestions are a guide, not a diagnosis.','ไม่ต้องพิมพ์ชื่อจริงหรือเบอร์โทร คำแนะนำของ AI เป็นแนวทาง ไม่ใช่การวินิจฉัย')}
 function send(q){q=String(q||'').trim().slice(0,400);if(!q||busy)return;
   add('u',q);inEl.value='';chips([]);
-  var r=turn(q);
+  var r=turn(q);relabel();
   if(r.ws){busy=true;var wq=add('b',T('Sending your request…','กำลังส่งคำขอ…'));hist.pop();
     sendRequest().then(function(s){wq.remove();var d=wsDone(s);add('b',d.reply,null,linksHtml(d.links));chips(d.chips);busy=false});return}
   if(!r.rule){add('b',r.reply,r.cards||null,linksHtml(r.links));chips(r.chips||[]);return}
