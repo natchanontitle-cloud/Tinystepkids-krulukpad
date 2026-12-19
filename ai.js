@@ -75,7 +75,8 @@ function readSlots(q){
   if(/รอบด้าน|all.?round|everything/i.test(q))slots.all=true;
   if(/ของขวัญ|gift/i.test(q))slots.gift=true;
   if(/เลือกให้เลย|ตามผล|pick for me|based on/i.test(q)&&(slots.temper||slots.skills.length))slots.all=slots.all||!slots.skills.length;
-  slots.type=/หนังสือ|book/i.test(q)?'book':/บอร์ดเกม|board/i.test(q)?'boardgame':/worksheet|แบบฝึก/i.test(q)?'worksheet':/ชุดกิจกรรม|ของเล่น|kit|toy/i.test(q)?'ziplock':slots.type;
+  var tys=[[/หนังสือ|book/i,'book'],[/บอร์ดเกม|board/i,'boardgame'],[/worksheet|แบบฝึก/i,'worksheet'],[/ชุดกิจกรรม|ของเล่น|kit|toy/i,'ziplock']].filter(function(t){return t[0].test(q)}).map(function(t){return t[1]});
+  if(tys.length){slots.type=tys[0];slots.types=tys}
   /* a Worksheet made for this child: parents can only ASK; the shop's admin reviews and makes it */
   if(/ขอ ?worksheet ?เฉพาะ|worksheet ?(ของ|ให้|ตาม)?ลูก|ทำ ?worksheet|สร้าง ?(worksheet|เกม|แบบฝึก)|ออกแบบ ?(worksheet|เกม|แบบฝึก)|custom worksheet|made for my child/i.test(q))slots.ws=true;
   LIKES.forEach(function(w){if(w[0].test(q))slots.theme=w[1]});if(BRAND.test(q))slots.brand=true;
@@ -93,7 +94,7 @@ function sendRequest(){var code=reqCode(),u=apiUrl();
   var body={action:'wsreq',code:code,site:site,note:hist.filter(function(m){return m.r==='u'}).slice(-4).map(function(m){return m.t}).join(' / ').slice(0,400)};
   var p=u?fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(j){if(!j||!j.ok)throw new Error('no');return true}):Promise.reject(new Error('noapi'));
   return p.then(function(){return {code:code,saved:true}},function(){return {code:code,saved:false}})}
-function orderLink(text){var o=(window.TSK_SHOP&&TSK_SHOP.order)||'https://m.me/tinystepkidsbykrulukpad';return o+(o.indexOf('?')<0?'?':'&')+'text='+encodeURIComponent(text)}
+function orderLink(text){var o=(window.TSK_SHOP&&window.TSK_SHOP.order)||'https://m.me/tinystepkidsbykrulukpad';return o+(o.indexOf('?')<0?'?':'&')+'text='+encodeURIComponent(text)}
 /* courses with Kru Lukpad (prices set by the shop; keep in sync with CONTRACT.md) */
 var COURSES=[{k:'consult',th:'ปรึกษาครูลูกปัท 1 ชั่วโมงครึ่ง',en:'Consultation with Kru Lukpad, 1.5 hours',n:1,price:2000},
   {k:'group',th:'คอร์สกลุ่ม 15 ครั้ง (กลุ่มละไม่เกิน 3 คน)',en:'Group course, 15 sessions (max 3 children)',n:15,price:16500},
@@ -159,12 +160,16 @@ function candidates(n){
   var r=R.pick({ageY:slots.age,skills:sk,temper:slots.temper});
   var pool=(r.all||r.toys.concat(r.sheets,r.more||[]));
   var seen={},out=[];
-  pool.forEach(function(x){if(out.length>=n)return;var p=x.p;if(slots.type&&p.type!==slots.type)return;
-    if(!slots.type&&p.type==='worksheet'&&out.filter(function(y){return y.p.type==='worksheet'}).length>=1)return;
+  function tOk(p){var t=slots.types&&slots.types.length?slots.types:(slots.type?[slots.type]:[]);return !t.length||t.indexOf(p.type)>=0}
+  var many=slots.types&&slots.types.length>1;
+  var cap=many?Math.ceil(Math.min(n,3)/slots.types.length):99;
+  pool.forEach(function(x){if(out.length>=n)return;var p=x.p;if(!tOk(p))return;
+    if(many&&out.filter(function(y){return y.p.type===p.type}).length>=cap&&out.length<Math.min(n,3))return;
+    if((!slots.type||many)&&p.type==='worksheet'&&out.filter(function(y){return y.p.type==='worksheet'}).length>=1)return;
     var ser=p.sku.replace(/\s*\d+$/,'');if(seen[ser])return;seen[ser]=1;out.push(x)});
   /* never recommend 0: relax the series rule, then the type the parent asked for */
   function fill(ok){pool.forEach(function(x){if(out.length>=n||out.indexOf(x)>=0||!ok(x))return;out.push(x)})}
-  fill(function(x){return !slots.type||x.p.type===slots.type});
+  fill(function(x){return tOk(x.p)});
   if(out.length<Math.min(n,3))fill(function(){return true});
   return out}
 function nm(p){return th()?(p.name_th||p.name):(p.name||p.name_th)}
@@ -194,10 +199,10 @@ function ruleReply(need){
 /* ---------- LLM through the shop's Apps Script (optional) ---------- */
 var aiOff=false;
 function apiUrl(){var s=window.TSK_SHOP||{};if(s.api)return s.api;try{var c=JSON.parse(ls('tsk-shop-v1')||'{}');if(c&&c.api)return c.api}catch(e){}try{var a=JSON.parse(ls('wsgen3-adm')||'{}');return (a.sheet&&a.sheet.url)||''}catch(e){return ''}}
-/* AI chat can live in its own Apps Script (TSK_SHOP.ai); otherwise the shop's script answers chat too */
+/* AI chat can live in its own Apps Script (window.TSK_SHOP.ai); otherwise the shop's script answers chat too */
 function aiUrl(){var s=window.TSK_SHOP||{};if(s.ai)return s.ai;try{var c=JSON.parse(ls('tsk-shop-v1')||'{}');if(c&&c.ai)return c.ai}catch(e){}return apiUrl()}
 function engine(){return !aiOff&&aiUrl()?'llm':'rules'}
-function askLLM(need,cands){
+function askLLM(need,cands,again){
   var u=aiUrl();if(aiOff||!u)return Promise.reject(new Error('off'));
   var body={action:'chat',site:site,lang:lang(),need:need,
     courses:COURSES.map(function(c){return {name:c[th()?'th':'en'],sessions:c.n,priceTHB:c.price}}),
@@ -209,7 +214,7 @@ function askLLM(need,cands){
     .then(function(r){return r.json()}).then(function(j){clearTimeout(tm);
       if(!j||j.error||typeof j.reply!=='string'){if(j&&/off|forbidden|unknown|limit/.test(String(j.error)))aiOff=true;throw new Error(j&&j.error||'bad')}
       return j})
-    .catch(function(e){clearTimeout(tm);throw e})}
+    .catch(function(e){clearTimeout(tm);if(!again&&!aiOff&&/demand|overload|try again|unavailable|busy/i.test(String(e&&e.message)))return new Promise(function(ok){setTimeout(ok,1500)}).then(function(){return askLLM(need,cands,true)});throw e})}
 
 /* ---------- view ---------- */
 var CSS='#tskai-fab{position:fixed;right:18px;bottom:18px;z-index:260;display:flex;align-items:center;gap:8px;background:#fff;color:#5b2fd6;border:2px solid #8B5CF6;border-radius:999px;padding:10px 16px 10px 12px;font:700 15px/1.2 inherit;font-family:inherit;box-shadow:0 10px 28px rgba(139,92,246,.30);cursor:pointer}'+
@@ -236,6 +241,12 @@ var CSS='#tskai-fab{position:fixed;right:18px;bottom:18px;z-index:260;display:fl
 '#tskai .tskai-btns button{background:#fff!important;color:#6d3fe0!important;border:1.5px solid #8B5CF6!important}#tskai .tskai-btns button.in{background:#eee8ff!important}'+
 '#tskai .tskai-q{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;border-top:1px solid #eef3f8;background:#fff;scrollbar-width:none}'+
 '#tskai .tskai-q button{flex:none;font:inherit!important;font-size:13px!important;padding:7px 12px!important;border-radius:999px!important;border:1.5px solid #cdb8ff!important;background:#F5F0FF!important;color:#5b2fd6!important;cursor:pointer;white-space:nowrap;width:auto!important;min-height:0!important;margin:0!important;box-shadow:none!important}'+
+'#tskai .tskai-q.multi button[data-m]::before{content:"";display:inline-block;width:12px;height:12px;margin-right:6px;border:1.5px solid #8B5CF6;border-radius:4px;vertical-align:-1px}'+
+'#tskai .tskai-q button[data-m].on{background:#8B5CF6!important;color:#fff!important;border-color:#8B5CF6!important}'+
+'#tskai .tskai-q button[data-m].on::before{content:"✓";border-color:#fff;color:#fff;font-size:10px;line-height:11px;text-align:center}'+
+'#tskai .tskai-q button.tskai-ok{background:#8B5CF6!important;color:#fff!important;border-color:#8B5CF6!important;font-weight:700!important}'+
+'#tskai .tskai-q button.tskai-ok:disabled{opacity:.45;cursor:default}'+
+'#tskai a.tskai-cart{display:block;margin:8px 0 2px;padding:10px 12px;border-radius:14px;background:#FFF4D6;color:#5b3a00!important;font-weight:700;text-decoration:none;font-size:14px}'+
 '#tskai form{display:flex;gap:8px;padding:10px 12px 12px;background:#fff}'+
 '#tskai input{flex:1;min-width:0;font:inherit!important;font-size:15px!important;padding:10px 14px!important;border-radius:999px!important;border:1.5px solid #dcecf7!important;background:#fff!important;color:#2A2340!important;margin:0!important;height:auto!important;width:auto!important}'+
 '#tskai form button{font:inherit!important;font-weight:700!important;padding:10px 16px!important;border-radius:999px!important;border:none!important;background:#8B5CF6!important;color:#fff!important;cursor:pointer;width:auto!important;margin:0!important;min-height:0!important}'+
@@ -267,7 +278,7 @@ function build(){
   logEl=box.querySelector('.tskai-log');chipsEl=box.querySelector('.tskai-q');inEl=box.querySelector('input');
   box.querySelector('.tskai-x').onclick=close;
   box.querySelector('form').onsubmit=function(e){e.preventDefault();send(inEl.value)};
-  chipsEl.onclick=function(e){var b=e.target.closest('[data-q]');if(b)send(b.getAttribute('data-q'))};
+  chipsEl.onclick=chipTap;
   logEl.onclick=function(e){var sq=e.target.closest('.tskai-sg [data-q]');if(sq){send(sq.getAttribute('data-q'));return}var a=e.target.closest('[data-add]');if(a){var s=a.getAttribute('data-add'),on=!inCart(s);addCart(s,on);a.classList.toggle('in',on);a.textContent=on?T('In cart ✓','อยู่ในตะกร้าแล้ว ✓'):T('Add to cart','ใส่ตะกร้า');return}
     var h=e.target.closest('[data-ho]');if(h){e.preventDefault();h.getAttribute('data-ho')==='line'?goLine():goFb();return}
     var p=e.target.closest('[data-pd]');if(p&&onShop){e.preventDefault();close();location.hash='p='+encodeURIComponent(p.getAttribute('data-pd'))}};
@@ -276,13 +287,25 @@ function build(){
 }
 function badge(){if(!fab)return;var old=fab.querySelector('.tskai-b');if(old)old.remove();
   if(ctx&&(ctx.skills||ctx.temper)&&!hist.length){var s=document.createElement('span');s.className='tskai-b';s.textContent=T('result ready','เห็นผลแล้ว');fab.appendChild(s)}}
-function chips(list){chipsEl.innerHTML=(list||[]).map(function(q){return '<button type="button" data-q="'+esc(q)+'">'+esc(q)+'</button>'}).join('');chipsEl.scrollLeft=0}
+/* goal, kind and likes chips can be ticked together; 'all-round', 'any kind', 'not sure' still answer at once */
+var ONE=/^(รอบด้าน|แบบไหนก็ได้|ไม่แน่ใจ|สรุปผลของน้อง|all-round|any kind|not sure|Summarise the result)$/;
+function multiSet(){return GOALS().concat(PREF(),LIKEC())}
+function chips(list){list=list||[];var ms=multiSet(),multi=list.length>2&&list.filter(function(q){return ms.indexOf(q)>=0&&!ONE.test(q)}).length>=2;
+  chipsEl.classList.toggle('multi',multi);
+  chipsEl.innerHTML=(multi?'<button type="button" class="tskai-ok" data-ok disabled>'+esc(T('Done ✓','ตกลง ✓'))+'</button>':'')+list.map(function(q){var m=multi&&ms.indexOf(q)>=0&&!ONE.test(q);return '<button type="button" '+(m?'data-m':'data-q')+'="'+esc(q)+'">'+esc(q)+'</button>'}).join('');chipsEl.scrollLeft=0}
+function chipTap(e){var ok=e.target.closest('[data-ok]');if(ok){var sel=[].map.call(chipsEl.querySelectorAll('[data-m].on'),function(b){return b.getAttribute('data-m')});if(sel.length)send(sel.join(T(', ',' และ ')));return}
+  var m=e.target.closest('[data-m]');if(m){m.classList.toggle('on');m.setAttribute('aria-pressed',m.classList.contains('on'));var n=chipsEl.querySelectorAll('[data-m].on').length,okb=chipsEl.querySelector('[data-ok]');okb.disabled=!n;okb.textContent=n?T('Done ('+n+') ✓','ตกลง ('+n+') ✓'):T('Done ✓','ตกลง ✓');return}
+  var b=e.target.closest('[data-q]');if(b)send(b.getAttribute('data-q'))}
 function getCart(){try{var c=JSON.parse(ls(CART)||'[]');return Array.isArray(c)?c:[]}catch(e){return []}}
 function inCart(s){return getCart().some(function(c){return c.sku===s})}
 function addCart(s,on){var c=getCart().filter(function(x){return x.sku!==s});if(on)c.push({sku:s,qty:1});
   try{localStorage.setItem(CART,JSON.stringify(c))}catch(e){}
   /* the shop page listens for this to redraw its cart button */
   try{window.dispatchEvent(new StorageEvent('storage',{key:CART}))}catch(e){}}
+/* Nat: the picks go straight into the basket, the parent only has to confirm (or untick) */
+function autoCart(cards){var n=0;(cards||[]).forEach(function(x){if(x&&x.p&&!inCart(x.p.sku)){addCart(x.p.sku,true);n++}});return n}
+function cartNote(cards){if(!cards||!cards.length)return '';autoCart(cards);var n=getCart().length;
+  return '<a class="tskai-cart" href="'+HUB+'#cart">🛒 '+esc(T('Added to your basket ('+n+' items). Untick anything you don\'t want, then confirm →','ใส่ตะกร้าให้แล้ว '+n+' ชิ้น ไม่เอาชิ้นไหนกดเอาออกได้ แล้วกดยืนยันสั่งซื้อ →'))+'</a>'}
 function card(x,rank){var p=x.p,f=x.f,img=p.img?(/^(data:|https?:)/.test(p.img)?p.img:HUB+p.img):'';
   var why=(x.why||[]).map(function(k){return SKN[k][th()?1:0]}).join(', ');
   var url=HUB+'#p='+encodeURIComponent(p.sku);
@@ -316,7 +339,7 @@ function close(){if(!box)return;box.hidden=true;document.body.classList.remove('
 /* ---------- one turn of the chat, without the page ----------
  * turn(q) decides what to do; finish() and wsDone() build the reply. send() below draws it in the web chat,
  * and the LINE / Messenger bot (bot/ folder) runs the same code headless in the shop's Apps Script. */
-function blank(){return {age:null,skills:[],all:false,gift:false,g:'',type:'',temper:null,fromTest:false,ws:false,theme:'',brand:false,notes:[],talk:false,ptypes:null,prefAsked:false,likeAsked:false,likeTxt:'',rid:''}}
+function blank(){return {age:null,skills:[],all:false,gift:false,g:'',type:'',temper:null,fromTest:false,ws:false,theme:'',brand:false,notes:[],talk:false,ptypes:null,types:null,prefAsked:false,likeAsked:false,likeTxt:'',rid:''}}
 /* "summarise my child's result" in plain words (never a diagnosis) */
 var SUM_Q=/สรุป|อธิบายผล|แปลผล|ผล(ประเมิน|ทดสอบ)?(ของ(น้อง|ลูก))?(เป็น)?(ยังไง|อย่างไร|ว่าไง|หมายความว่า)|summar|explain (the |my )?result|what does the result mean/i;
 var TIP={FM:['Play with play-dough, threading beads and tearing paper.','ปั้นดินน้ำมัน ร้อยลูกปัด ฉีกกระดาษ ช่วยให้มือแข็งแรง'],EF:['Short games with turns and simple rules, 10 minutes at a time.','เล่นเกมที่ต้องรอคิวและมีกติกาง่ายๆ ครั้งละ 10 นาที'],
@@ -369,7 +392,7 @@ var FAQ=[
  [/สั่ง(ซื้อ|ของ)?.{0,6}(ยังไง|อย่างไร|ที่ไหน|ได้ไหม|ได้มั้ย)|วิธีสั่ง|ซื้อ(ยังไง|ที่ไหน|ได้ที่)|how (do i |to |can i )?(order|buy)/i,function(){return {reply:T('How to order:\n1. Tap "Add to cart" on the products you like\n2. Open the cart, fill in name, phone and address\n3. Pay and attach the slip, then send\nWe check the payment and ship. Online Worksheets open in "My orders" after the check. You can also order in chat.',
    'วิธีสั่งซื้อค่ะ\n1. กด "ใส่ตะกร้า" ที่สินค้าที่ชอบ\n2. เปิดตะกร้า กรอกชื่อ เบอร์โทร และที่อยู่\n3. ชำระเงิน แนบสลิป แล้วกดส่ง\nทีมตรวจยอดแล้วจัดส่งให้ ส่วน Worksheet แบบออนไลน์ จะเปิดพิมพ์ได้ใน "คำสั่งซื้อของฉัน" หลังตรวจยอดค่ะ หรือจะสั่งทางแชทก็ได้นะคะ'),
    links:[{t:T('Go to the shop','ไปที่ร้าน'),u:R.HUB+'#shop'}].concat(chatLinks(T('I would like to order','สนใจสั่งซื้อค่ะ'))),chips:DONE()}}],
- [/จ่าย|โอน|ชำระ|พร้อมเพย์|promptpay|เก็บเงินปลายทาง|ปลายทาง|\bpay|payment|transfer/i,function(){var pay=window.TSK_SHOP&&TSK_SHOP.pay;return {reply:(pay?T('How to pay:\n','วิธีชำระเงินค่ะ\n')+pay:T('Payment details appear in the cart when you order, or the teacher sends them in chat.','รายละเอียดการชำระเงินจะขึ้นในตะกร้าตอนสั่งซื้อ หรือครูจะส่งให้ทางแชทค่ะ'))+T('\nAfter paying, attach the slip in the cart so we can check it quickly.','\nโอนแล้วแนบสลิปในตะกร้า ทีมจะตรวจให้เร็วขึ้นค่ะ'),links:chatLinks(T('Asking about payment','สอบถามเรื่องการชำระเงินค่ะ')),chips:DONE()}}],
+ [/จ่าย|โอน|ชำระ|พร้อมเพย์|promptpay|เก็บเงินปลายทาง|ปลายทาง|\bpay|payment|transfer/i,function(){var pay=window.TSK_SHOP&&window.TSK_SHOP.pay;return {reply:(pay?T('How to pay:\n','วิธีชำระเงินค่ะ\n')+pay:T('Payment details appear in the cart when you order, or the teacher sends them in chat.','รายละเอียดการชำระเงินจะขึ้นในตะกร้าตอนสั่งซื้อ หรือครูจะส่งให้ทางแชทค่ะ'))+T('\nAfter paying, attach the slip in the cart so we can check it quickly.','\nโอนแล้วแนบสลิปในตะกร้า ทีมจะตรวจให้เร็วขึ้นค่ะ'),links:chatLinks(T('Asking about payment','สอบถามเรื่องการชำระเงินค่ะ')),chips:DONE()}}],
  [/ค่าส่ง|จัดส่ง|ส่ง(ของ|สินค้า)?(กี่วัน|ยังไง|ฟรี|ทาง|ถึง)|กี่วัน(ถึง|ได้)|เลขพัสดุ|tracking|shipping|delivery|deliver/i,function(){return {reply:T('Physical items are posted after we check your payment; the tracking number appears in "My orders". Online Worksheets need no shipping: print them from "My orders". For delivery cost and time to your area, ask the teacher in chat.',
    'สินค้าที่เป็นของจริง ทีมจะจัดส่งหลังตรวจยอดเงิน และใส่เลขพัสดุไว้ใน "คำสั่งซื้อของฉัน" ค่ะ ส่วน Worksheet ออนไลน์ไม่ต้องรอส่ง พิมพ์ได้เองจาก "คำสั่งซื้อของฉัน" ค่าส่งและระยะเวลาไปถึงบ้าน สอบถามครูทางแชทได้เลยค่ะ'),links:chatLinks(T('Asking about delivery','สอบถามเรื่องการจัดส่งค่ะ')),chips:DONE()}}],
  [/ติดต่อ|เบอร์โทร|ไลน์|line ?id|เพจ|facebook|เฟส|contact|ทักครู|คุยกับครู|คุยกับคน|แอดมิน|admin/i,function(){return {reply:T('You can reach Kru Lukpad\'s team here:','ติดต่อทีมครูลูกปัทได้ทางนี้เลยค่ะ'),links:chatLinks(),chips:DONE()}}],
@@ -401,19 +424,19 @@ function turn(q){
     if(!slots.ptypes||!slots.ptypes.length)return {reply:T('Happy to help. Which INNR16 type are you (and your partner)? Type e.g. "dad ESTJ, mum INFP".','ได้เลยค่ะ ครูจะแนะนำวิธีคุยกับลูก และวิธีคุยกันระหว่างพ่อกับแม่ ตาม type INNR16 ของแต่ละคน พิมพ์ได้เลย เช่น "พ่อ ESTJ แม่ INFP"'),
       links:[{t:T('Don\'t know yet? Take INNR16','ยังไม่รู้ type ไปทำ INNR16'),u:INNR_URL}],chips:[]};
     var tr=talkReply();slots.talk=false;slots.ptypes=null;return {reply:tr,chips:DONE()}}
-  var fq=faq(q);if(fq)return fq;
+  var fq=(slots.lastQ==='pref'||slots.lastQ==='like')?null:faq(q);if(fq)return fq;
   var before=JSON.stringify(slots);
   if(readSlots(q)==='reset')return {reply:T('Sure. Tell me about your child, or tap below.','ได้เลยค่ะ เล่าเรื่องลูกมาได้เลย หรือเลือกด้านล่างค่ะ'),chips:START()};
   if(engine()!=='llm'&&JSON.stringify(slots)===before&&!slots.lastQ&&!KNOWN.test(q)&&!/^\d{1,2}$/.test(q))return notUnderstood(q);
   var need=missing();
   if(slots.ws&&!need)return {ws:true};
-  /* the shop's admin picks the products (TSK_SHOP.picks !== 'ai'): ask two more things, then send a report to the admin */
+  /* the shop's admin picks the products (window.TSK_SHOP.picks !== 'ai'): ask two more things, then send a report to the admin */
   if(!need&&adminPicks()){
     if(/เพิ่มข้อมูลให้ครู|add more for the teacher/i.test(q))return {reply:T('Sure, type anything the teacher should know (what your child enjoys, budget, what you already have). I will add it to the report.','ได้เลยค่ะ เล่าเพิ่มได้เลย เช่น น้องชอบเล่นอะไร งบประมาณ หรือของที่มีอยู่แล้ว ครูจะแนบไปในรายงานให้ค่ะ'),chips:[]};
     if(slots.likeAsked&&!slots.theme&&!slots.likeTxt&&slots.lastQ==='like'){slots.likeTxt=clean(q).slice(0,80)}
     slots.lastQ='';
     if(!slots.type&&!slots.prefAsked){slots.prefAsked=true;slots.lastQ='pref';return {reply:T('Got it. What kind would you like? Then I can pick the right ones.','รับทราบค่ะ อยากได้ของแบบไหนคะ จะได้เลือกให้ตรงใจ'),chips:PREF().concat(ctx&&(ctx.skills||ctx.temper)?[T('Summarise the result','สรุปผลของน้อง')]:[])}}
-    if(!slots.theme&&!slots.likeAsked){slots.likeAsked=true;slots.lastQ='like';return {reply:T('Last question: what does your child love right now? e.g. dinosaurs, cars, drawing.','ข้อสุดท้ายค่ะ ตอนนี้น้องชอบอะไรเป็นพิเศษคะ เช่น ไดโนเสาร์ รถ วาดรูป ร้องเพลง'),chips:th()?['ไดโนเสาร์','รถ','สัตว์','วาดรูป','อวกาศ','ไม่แน่ใจ']:['dinosaurs','cars','animals','drawing','space','not sure']}}
+    if(!slots.theme&&!slots.likeAsked){slots.likeAsked=true;slots.lastQ='like';return {reply:T('Last question: what does your child love right now? e.g. dinosaurs, cars, drawing.','ข้อสุดท้ายค่ะ ตอนนี้น้องชอบอะไรเป็นพิเศษคะ เช่น ไดโนเสาร์ รถ วาดรูป ร้องเพลง'),chips:LIKEC()}}
     return {report:true,rule:ruleReply(''),need:'',cands:candidates(8),llm:true,chips:AFTER()};
   }
   var rule=ruleReply(need);
@@ -437,6 +460,7 @@ function wsDone(s){var sk=slots.skills.map(function(k){return SKN[k][th()?1:0]})
 /* 'both' (default, Nat 19 Dec): parents see ranked picks now AND the admin gets a report; 'admin': admin only; 'ai': no report */
 function pmode(){return R.picksMode?R.picksMode():'both'}
 function adminPicks(){return pmode()!=='ai'}
+var LIKEC=function(){return th()?['ไดโนเสาร์','รถ','สัตว์','วาดรูป','อวกาศ','ไม่แน่ใจ']:['dinosaurs','cars','animals','drawing','space','not sure']};
 var PREF=function(){return th()?['หนังสือ','บอร์ดเกม','ชุดกิจกรรม','Worksheet','แบบไหนก็ได้']:['books','board games','activity kits','Worksheets','any kind']};
 var AFTER=function(){return th()?['เพิ่มข้อมูลให้ครู','คอร์สเรียนและราคา','คุยกับลูกตาม type พ่อแม่','ถามเรื่องใหม่']:['Add more for the teacher','Courses & prices','start over']};
 /* strip phone numbers, e-mails and long digit runs before anything leaves the page */
@@ -478,11 +502,11 @@ function send(q){q=String(q||'').trim().slice(0,400);if(!q||busy)return;
     askLLM('',r.cands).then(function(j){return finish(r,j)},function(){return finish(r,null)}).then(function(f){var rd=reportData(f,'web');lastReport=rd;
       sp.next(T('Writing a report for Kru Lukpad…','เขียนรายงานส่งให้ครูลูกปัท…'));
       return saveReport(rd).then(function(){return true},function(){return false}).then(function(ok){var done=sp.done();wr.remove();var o=reportReply(rd,ok,false);
-        if(pmode()==='both')add('b',f.reply+(o.reply?'\n\n'+o.reply:''),f.cards,done+(linksHtml(o.links)||''));else add('b',o.reply,null,done+(linksHtml(o.links)||''));chips(o.chips);busy=false})});return}
+        if(pmode()==='both'){var cn=cartNote(f.cards);add('b',f.reply+(o.reply?'\n\n'+o.reply:''),f.cards,done+cn+(linksHtml(o.links)||''))}else add('b',o.reply,null,done+(linksHtml(o.links)||''));chips(o.chips);busy=false})});return}
   busy=true;var w=add('b','');hist.pop();var sp=r.need?null:steps(w,r);if(!sp)w.textContent=T('Thinking…','กำลังคิด…');
   if(sp&&r.llm)sp.next(engine()==='llm'?T('Asking the AI to choose and explain…','ให้ AI ช่วยเลือกและเขียนเหตุผล…'):T('Choosing with the shop\'s rules…','เลือกตามกฎของร้าน…'));
   (r.llm?askLLM(r.need,r.cands):Promise.reject(new Error('rules'))).then(function(j){return finish(r,j)},function(){return finish(r,null)})
-  .then(function(o){var done=sp?sp.done():'';w.remove();add('b',o.reply,o.cards,done+(linksHtml(o.links)||''));chips(r.chips);busy=false;setEng()})}
+  .then(function(o){var done=sp?sp.done():'';w.remove();var cn=(!r.need&&o.cards&&o.cards.length&&pmode()!=='admin')?cartNote(o.cards):'';add('b',o.reply,o.cards,done+cn+(linksHtml(o.links)||''));chips(r.chips);busy=false;setEng()})}
 /* what the AI is doing right now, in plain words; stays as a small "how I picked" line under the answer */
 function steps(el,r){var list=[],sk=slots.skills.map(function(k){return SKN[k][th()?1:0]}).join(T(' and ',' และ'));
   var fit=0;try{fit=R.pick({ageY:slots.age!=null?slots.age:5}).fit}catch(e){}
@@ -510,9 +534,9 @@ function handoffText(){var c=handoffCode(),r=ctx&&(ctx.skills||ctx.temper);
   if(lastReport)return T('Hi Tiny Smart, I sent my child\'s details to the teacher. Please reply here.','สวัสดีค่ะ ส่งข้อมูลของลูกให้ครูแล้ว รอครูเลือกของเล่นให้ในแชทนี้ค่ะ')+'\n'+T('Report: ','รหัสรายงาน: ')+lastReport.id+'\n'+T('Result code: ','รหัสผล: ')+c+'\n\n'+lastReport.summary;
   return (r?T('Hi Tiny Smart, please carry on from my child\'s result and suggest toys.','สวัสดีค่ะ Tiny Smart ขอคุยต่อจากผลของลูก และให้ช่วยแนะนำของเล่นค่ะ'):
     T('Hi Tiny Smart, please help me pick toys for my child.','สวัสดีค่ะ Tiny Smart ช่วยแนะนำของเล่นให้ลูกหน่อยค่ะ'))+'\n'+T('Result code: ','รหัสผล: ')+c}
-function lineUrl(text){var id=String((window.TSK_SHOP&&TSK_SHOP.line)||'').trim();
+function lineUrl(text){var id=String((window.TSK_SHOP&&window.TSK_SHOP.line)||'').trim();
   if(/^@[\w.\-]{2,40}$/.test(id))return 'https://line.me/R/oaMessage/'+encodeURIComponent(id)+'/?'+encodeURIComponent(text);return ''}
-function fbUrl(text){var o=(window.TSK_SHOP&&TSK_SHOP.order)||'https://m.me/tinystepkidsbykrulukpad';if(!/m\.me\//.test(o))o='https://m.me/tinystepkidsbykrulukpad';
+function fbUrl(text){var o=(window.TSK_SHOP&&window.TSK_SHOP.order)||'https://m.me/tinystepkidsbykrulukpad';if(!/m\.me\//.test(o))o='https://m.me/tinystepkidsbykrulukpad';
   o=o.split('?')[0];return o+'?ref='+encodeURIComponent(handoffCode())+'&text='+encodeURIComponent(text)}
 function copyText(t){try{if(navigator.clipboard)return navigator.clipboard.writeText(t)}catch(e){}return Promise.reject()}
 function toastMsg(t){var d=document.createElement('div');d.className='tskai-toast';d.textContent=t;document.body.appendChild(d);setTimeout(function(){d.remove()},4200)}

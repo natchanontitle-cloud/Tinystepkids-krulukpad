@@ -130,7 +130,7 @@ function openCo(step){co.step=step||(cartItems().length?'cart':'mine');co.msg=''
 function closeCo(){$('#co').hidden=true;document.body.style.overflow='';drawShop()}
 function drawCo(){
   var el=$('#co'),items=cartItems(),ship=items.some(function(i){return saleOf(i.p)==='ship'}),unpriced=items.some(function(i){return !i.p.price}),needLogin=items.some(function(i){return saleOf(i.p)==='online'})&&!member();
-  var head='<div class="co-head"><b>'+(co.step==='mine'?T('My orders','คำสั่งซื้อของฉัน'):co.step==='done'?T('Order sent','ส่งคำสั่งซื้อแล้ว'):T('Your cart','ตะกร้าสินค้า'))+'</b><button class="co-x" data-co="close" aria-label="close">✕</button></div>';
+  var head='<div class="co-head"><b>'+(co.step==='mine'?T('My orders','คำสั่งซื้อของฉัน'):co.step==='chat'?T('Almost done','เกือบเสร็จแล้ว'):co.step==='done'?T('Order sent','ส่งคำสั่งซื้อแล้ว'):T('Your cart','ตะกร้าสินค้า'))+'</b><button class="co-x" data-co="close" aria-label="close">✕</button></div>';
   var body='';
   if(co.step==='cart'){
     body=!items.length?'<p class="pempty">'+T('Your cart is empty.','ยังไม่มีสินค้าในตะกร้า')+'</p>':
@@ -150,6 +150,14 @@ function drawCo(){
       '<label class="co-ok"><input type="checkbox" name="ok" required> '+T('I agree that Tiny Steps Kids keeps my name, phone and address to deliver this order.','ยินยอมให้ Tiny Steps Kids เก็บชื่อ เบอร์โทร และที่อยู่ เพื่อจัดส่งคำสั่งซื้อนี้')+'</label>'+
       '<div class="bo-err">'+esc(co.msg)+'</div>'+
       '<button class="co-go"'+(co.busy?' disabled':'')+'>'+(co.busy?T('Sending…','กำลังส่ง…'):T('Place order','ยืนยันสั่งซื้อ'))+'</button></form>');
+  }else if(co.step==='chat'){
+    var lineU=SHOP.line?'https://line.me/R/oaMessage/'+encodeURIComponent(SHOP.line)+'/?'+encodeURIComponent(co.chat):'https://line.me/ti/p/gGR4BdBC1w',
+        fbU=SHOP.order+(SHOP.order.indexOf('?')<0?'?':'&')+'text='+encodeURIComponent(co.chat);
+    body='<div class="co-done"><div style="font-size:40px">📝</div><h3>'+T('One last step: send your order in chat','ขั้นสุดท้าย ส่งรายการนี้ทางแชทค่ะ')+'</h3><p>'+T('Tap LINE or Messenger. The order is copied already, just paste and send. We reply with the price and payment details.','กดปุ่ม LINE หรือ Messenger ด้านล่าง รายการคัดลอกไว้ให้แล้ว วางแล้วกดส่งได้เลย ทีมงานจะแจ้งราคาและเลขบัญชีกลับค่ะ')+'</p>'+
+      '<textarea class="co-chat" readonly rows="7">'+esc(co.chat)+'</textarea>'+
+      '<a class="co-go co-line" href="'+esc(lineU)+'" target="_blank" rel="noopener" data-copyo>💚 '+T('Send in LINE','ส่งทาง LINE')+'</a>'+
+      '<a class="co-go co-fb" href="'+esc(fbU)+'" target="_blank" rel="noopener" data-copyo>💙 '+T('Send in Messenger','ส่งทาง Messenger')+'</a>'+
+      '<button class="bo-btn" data-copyo>📋 '+T('Copy again','คัดลอกอีกครั้ง')+'</button></div>';
   }else if(co.step==='done'){
     body='<div class="co-done"><div style="font-size:46px">🎉</div><p>'+T('Order number','เลขคำสั่งซื้อ')+'</p><h3>'+esc(co.id)+'</h3><p>'+T('We will check your payment and update the status. Online worksheets can be printed from My orders after the check.','ทีมงานจะตรวจการโอนแล้วอัปเดตสถานะให้ Worksheet ออนไลน์จะกดพิมพ์ได้ในหน้า คำสั่งซื้อของฉัน หลังตรวจเสร็จ')+'</p><button class="co-go" data-co="mine">'+T('See my orders','ดูคำสั่งซื้อของฉัน')+'</button></div>';
   }else{
@@ -158,20 +166,22 @@ function drawCo(){
       return '<div class="co-ord"><div class="co-ordh"><b>'+esc(o.id)+'</b><small>'+new Date(o.at).toLocaleDateString(th()?'th-TH':'en-GB')+'</small>'+(s?'<span class="stt" style="background:'+s[2]+';color:'+s[3]+'">'+T(s[0],s[1])+'</span>':'')+'</div>'+
        (o.st&&o.st.tracking?'<div class="co-trk">'+T('Tracking','เลขพัสดุ')+': <b>'+esc(o.st.tracking)+'</b></div>':'')+
        (o.st?o.st.items.map(function(i){return '<div class="co-oi">'+esc(i.name)+' ×'+i.qty+(i.url&&!member()?' <small>🔒 '+T('sign in to print','เข้าสู่ระบบเพื่อพิมพ์')+'</small>':i.url?' <a class="co-dl" href="'+esc(i.url)+'" target="_blank" rel="noopener">'+T('Open / print','เปิด / พิมพ์')+'</a>':i.sale==='online'?' <small>🔒 '+T('unlocks after payment check','ปลดล็อคหลังตรวจการโอน')+'</small>':'')+'</div>'}).join(''):'')+
-       '<button class="bo-btn" data-check="'+esc(o.id)+'">'+T('Check status','เช็กสถานะ')+'</button></div>'}).join('');
+       (o.chat?'<small>'+T('Sent in chat. We reply there.','ส่งทางแชทแล้ว ทีมงานจะตอบในแชทค่ะ')+'</small></div>':'<button class="bo-btn" data-check="'+esc(o.id)+'">'+T('Check status','เช็กสถานะ')+'</button></div>')}).join('');
     if(cartItems().length)body+='<button class="co-go" data-co="cart" style="margin-top:12px">'+T('Back to cart','กลับไปตะกร้า')+'</button>';
   }
   el.innerHTML='<div class="co-panel" role="dialog" aria-modal="true">'+head+'<div class="co-body">'+body+'</div></div>';
 }
 function shrink(file){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var s=Math.min(1,1200/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.8))};im.onerror=rej;im.src=r.result};r.onerror=rej;r.readAsDataURL(file)})}
-function orderText(o){return [L('Order','คำสั่งซื้อ')+(o.id?' '+o.id:''),o.name+' · '+o.phone,o.address||''].concat(o.items.map(function(i,k){return (k+1)+'. ['+i.sku+'] '+i.name+' ×'+i.qty+(i.price?' '+baht(i.price*i.qty):'')})).concat([L('Total','รวม')+' '+baht(o.total)]).join('\n')}
+function orderText(o){return [L('Order','คำสั่งซื้อ')+(o.id?' '+o.id:''),o.name+' · '+o.phone,o.address||''].concat(o.items.map(function(i,k){return (k+1)+'. ['+i.sku+'] '+i.name+' ×'+i.qty+(i.price?' '+baht(i.price*i.qty):'')})).concat([L('Total','รวม')+' '+(o.total?baht(o.total)+(o.items.some(function(i){return !i.price})?' + '+L('items to price','รายการรอแจ้งราคา'):''):L('price to be confirmed in chat','รอทีมงานแจ้งราคา'))]).join('\n')}
 function submitOrder(f){
   var items=cartItems();if(!items.length)return;
   var o={name:f.name.value.trim(),phone:f.phone.value.trim(),contact:f.contact.value.trim(),address:f.address?f.address.value.trim():'',note:f.note.value.trim(),
     items:items.map(function(i){return {sku:i.p.sku,name:i.p.name,qty:i.qty,price:+i.p.price||0,sale:saleOf(i.p)}}),total:cartTotal(),slip:co.slip,member:(member()||{}).code||''};
-  if(!api()){ /* no shared sheet yet: hand the order over in chat */
-    try{navigator.clipboard.writeText(orderText(o))}catch(e){}
-    toast(L('Order copied. Paste it in the chat.','คัดลอกรายการแล้ว วางในแชทได้เลยค่ะ'));window.open(SHOP.order,'_blank','noopener');return}
+  if(!api()){ /* no shared sheet yet: the order is finished in chat, with a clear last step instead of a silent copy */
+    o.id='TSK-'+Date.now().toString(36).slice(-5).toUpperCase();co.chat=orderText(o);co.step='chat';
+    try{navigator.clipboard.writeText(co.chat)}catch(e){}
+    var mine=load(MINE,[]);mine.unshift({id:o.id,phone4:o.phone.replace(/\D/g,'').slice(-4),at:Date.now(),chat:1});store(MINE,mine.slice(0,20));
+    cart=[];co.slip='';saveCart();drawCo();return}
   co.busy=true;co.msg='';drawCo();
   post({action:'order',order:o}).then(function(j){co.busy=false;
     if(!j||!j.ok){co.msg=L('Could not send. Please try again or contact us in chat.','ส่งไม่สำเร็จ ลองใหม่อีกครั้ง หรือทักแชททีมงานได้เลยค่ะ');drawCo();return}
@@ -190,6 +200,7 @@ document.addEventListener('click',function(e){
   if(e.target.closest('[data-pdcart]')){closePd();openCo('cart');return}
   var fr=e.target.closest('[data-free]');if(fr){var p=bySku(fr.dataset.free);if(p&&p.file)window.open(p.file,'_blank','noopener');else{toast(L('Ask us in chat for this free item.','ทักแชทเพื่อรับของฟรีชิ้นนี้ได้เลยค่ะ'));window.open(SHOP.order,'_blank','noopener')}return}
   if(e.target.closest('#cartbtn')){openCo();return}
+  if(e.target.closest('[data-copyo]')&&co.chat){try{navigator.clipboard.writeText(co.chat)}catch(x){}var ta=$('.co-chat');if(ta){ta.select()}toast(L('Order copied. Paste it in the chat.','คัดลอกรายการแล้ว วางในแชทแล้วกดส่งได้เลยค่ะ'));if(e.target.closest('button'))return}
   var k=e.target.closest('[data-co]');if(k){if(k.dataset.co==='close')closeCo();else{co.step=k.dataset.co;drawCo()}return}
   if(e.target.id==='co'){closeCo();return}
   var q=e.target.closest('[data-q]');if(q){cart.forEach(function(x){if(x.sku===q.dataset.sku)x.qty=Math.max(1,Math.min(99,(x.qty||1)+(+q.dataset.q)))});saveCart();drawCo();return}
