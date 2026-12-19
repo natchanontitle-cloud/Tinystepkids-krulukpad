@@ -9,16 +9,26 @@
  *
  * 1) In doPost(e), under the 'chat' line, add:
  *      if (b.action === 'bot') return out_(bot_(b));
+ *      if (b.action === 'report') return out_(report_(b));          // web chat sends a report (public, no key)
+ *      if (b.action === 'reports') return out_(reports_(b));        // back office list (ADMIN_KEY)
+ *      if (b.action === 'setreport') return out_(setreport_(b));    // admin picks + sends (ADMIN_KEY)
+ *
+ * Admin picks (Nat, 19 Dec 2026): the AI does NOT send products to the parent. It asks follow-up questions, then writes a
+ * report to Sheet tab ai_reports (summary, parent's words, AI shortlist, draft message). The admin ticks the products in
+ * the back office (#admin > AI reports) and sends; the Worker pushes the message + cards into the parent's LINE / Messenger.
  * 2) Script Properties:
  *      BOT_KEY            long random text, the same value as BOT_KEY in the Worker (not ADMIN_KEY, not AGENT_KEY)
  *      BOT_DAILY_LIMIT    bot turns per day for the whole shop (default 500)
+ *      REPORT_DAILY_LIMIT reports per day (default 200)
+ *      WORKER_URL         the Worker link, e.g. https://tiny-smart.<name>.workers.dev (lets "send" push into LINE / Messenger)
  *      SITE_BASE          optional, default https://natchanontitle-cloud.github.io/Tinystepkids-krulukpad/
  *      (AI_PUBLIC, CHAT_PROVIDER and the LLM key from llm-gateway.gs turn on AI replies; otherwise rules only)
  * 3) Deploy > Manage deployments > edit > New version (same /exec link).
  *
  * Privacy: uid is a hash made by the Worker (never the LINE / Facebook id). The chat state (child age, scores,
- * last 10 lines) stays only in CacheService for 6 hours, then is gone. Nothing is written to the Sheet,
- * except a Worksheet request (ws_requests) when the parent asks for one.
+ * last 10 lines) stays only in CacheService for 6 hours. The Sheet gets only the report (tab ai_reports: scores, the
+ * parent's last words with phone numbers / e-mails removed, picks) and Worksheet requests (ws_requests).
+ * The reply address (rt) is encrypted by the Worker; only the Worker can turn it back into a LINE / Facebook id.
  */
 var BOT_TTL = 21600;               // 6 hours, the CacheService maximum
 var BOT_MUTE_MS = 12 * 3600 * 1000; // after "คุยกับครู" the bot stays quiet for 12 hours (the teacher answers by hand)
@@ -57,6 +67,18 @@ function bot_(b) {
     return { msgs: [{ text: 'ขอโทษค่ะ ตอนนี้ระบบแนะนำของเล่นยังไม่พร้อม ครูจะตอบในแชทนี้เองนะคะ' }], human: true, error: 'core: ' + String(err.message || err).slice(0, 120) };
   }
   var out = [];
+  var rid = (/TSKR-[A-Z0-9]{6}/.exec(text) || [])[0];
+  if (rid && b.rt) {
+    var linked = reportLink_(rid, b.rt, b.ch);
+    if (code) { code.o.lang = lang; C.seen(code.o); }
+    else C.load(st.s, { lang: lang });
+    if (linked) { C.setRid(rid); C.say('u', text.slice(0, 200)); cache.put('ridu:' + rid, uid, BOT_TTL); }
+    st.code = code ? code.raw : st.code; st.codeAt = now;
+    var lt = linked ? (lang === 'en' ? 'Got it, report ' + rid + ' is with the teacher, who will reply in this chat.' : 'ได้รับแล้วค่ะ รายงาน ' + rid + ' อยู่กับครูลูกปัทแล้ว ครูจะเลือกของเล่นแล้วตอบกลับในแชทนี้นะคะ ถ้ามีอะไรอยากเล่าเพิ่มพิมพ์ได้เลยค่ะ')
+      : (lang === 'en' ? 'I could not find report ' + rid + ', but I can help here.' : 'ยังหารายงาน ' + rid + ' ไม่เจอ แต่ Tiny Smart ช่วยต่อตรงนี้ได้ค่ะ');
+    C.say('b', lt); st.s = C.save(); save();
+    return { msgs: [{ text: lt, chips: linked ? ['คุยกับครู'] : C.greet().chips }] };
+  }
   if (code) {
     /* Messenger can deliver the same code twice (m.me ref + the prefilled text): answer once */
     if (st.code === code.raw && now - (st.codeAt || 0) < 10 * 60 * 1000) return { msgs: [] };
@@ -64,7 +86,7 @@ function bot_(b) {
     var gr = C.seen(code.o);
     st.code = code.raw; st.codeAt = now;
     if (C.ready()) {
-      var o = botRun_(C, C.pickWord());
+      var o = botRun_(C, C.pickWord(), b);
       o.text = (lang === 'en' ? 'Hi, I\'m Tiny Smart. I got your child\'s result.' : 'สวัสดีค่ะ Tiny Smart ได้รับผลของน้องแล้วค่ะ') + '\n' + o.text;
       out.push(o);
     } else { C.say('b', gr.reply); out.push({ text: gr.reply, chips: gr.chips }); }
@@ -78,16 +100,24 @@ function bot_(b) {
   }
   var q = text.replace(WAKE_Q, '').replace(/^[\s,.!]+/, '').trim();
   if (!q) { var gw = C.greet(); C.say('b', gw.reply); st.s = C.save(); save(); return { msgs: [{ text: gw.reply, chips: gw.chips }] }; }
-  out.push(botRun_(C, q));
+  out.push(botRun_(C, q, b));
   st.s = C.save(); save();
   return { msgs: out };
 }
 
 /* one turn through the website's chat brain (ai.js core) */
-function botRun_(C, q, auto) {
+function botRun_(C, q, b) {
   C.say('u', q);
   var r = C.turn(q), o;
-  if (r.ws) {
+  if (r.report) {
+    var jr = null;
+    if (typeof chat_ === 'function') { try { var ar = chat_(C.llmBody(r)); if (ar && !ar.error) jr = ar; } catch (e) { jr = null; } }
+    var rd = C.reportData(C.finish(r, jr), (b && b.ch) || 'line');
+    var sv = report_(rd, (b && b.rt) || '');
+    if (b && b.uid) CacheService.getScriptCache().put('ridu:' + rd.id, String(b.uid), BOT_TTL);
+    var rr = C.reportReply(rd, !!(sv && sv.ok), true);
+    o = { text: rr.reply, chips: rr.chips };
+  } else if (r.ws) {
     var code = C.reqCode();
     var s = typeof wsreq_ === 'function' ? wsreq_({ code: code, site: C.site(), note: q }) : { ok: false };
     var d = C.wsDone({ code: code, saved: !!(s && s.ok) });
@@ -108,6 +138,100 @@ function botRun_(C, q, auto) {
   o.links = (o.links || []).filter(function (l) { return !l.chat; });
   if (chat.length) o.chips = ['คุยกับครู'].concat(o.chips || []);
   return o;
+}
+
+/* ---------- AI reports for the admin (Sheet tab ai_reports) ---------- */
+var REP_COLS = ['at', 'id', 'ch', 'site', 'code', 'summary', 'asks', 'short', 'ai_picks', 'draft', 'status', 'picks', 'message', 'rt', 'sent_at', 'by'];
+function repTab_() {
+  var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName('ai_reports');
+  if (!sh) { sh = ss.insertSheet('ai_reports'); sh.appendRow(REP_COLS); sh.setFrozenRows(1); }
+  return sh;
+}
+function repClean_(t, n) { return String(t || '').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[email]').replace(/0\d{1,2}[- ]?\d{3}[- ]?\d{4}/g, '[phone]').replace(/\d{9,}/g, '[number]').slice(0, n); }
+function repRow_(sh, id) {
+  var f = sh.getRange(2, 2, Math.max(1, sh.getLastRow() - 1), 1).createTextFinder(id).matchEntireCell(true).findNext();
+  return f ? f.getRow() : 0;
+}
+/* rt: only from bot_ (encrypted by the Worker). The public web action never sets it. */
+function report_(b, rt) {
+  var P = PropertiesService.getScriptProperties();
+  var id = String(b.id || '');
+  if (!/^TSKR-[A-Z0-9]{6}$/.test(id)) return { ok: false, error: 'bad_id' };
+  var day = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyyMMdd'), cache = CacheService.getScriptCache();
+  var n = Number(cache.get('rep' + day) || 0);
+  if (n >= Number(P.getProperty('REPORT_DAILY_LIMIT') || 200)) return { ok: false, error: 'daily_limit' };
+  cache.put('rep' + day, String(n + 1), 21600);
+  var short = (b.short || []).slice(0, 8).map(function (x) { return { sku: String(x.sku).slice(0, 30), name: String(x.name).slice(0, 80), type: String(x.type).slice(0, 12), age: String(x.age).slice(0, 10), why: (x.why || []).slice(0, 3).map(String) }; });
+  var asks = (b.asks || []).slice(-6).map(function (t) { return repClean_(t, 200); });
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var sh = repTab_(), row = repRow_(sh, id);
+    var vals = [new Date(), id, String(b.ch || 'web').slice(0, 6), String(b.site || '').slice(0, 6), String(b.code || '').slice(0, 80),
+      repClean_(b.summary, 1500), JSON.stringify(asks), JSON.stringify(short), (b.ai || []).slice(0, 3).map(String).join(','), repClean_(b.draft, 700)];
+    if (row) {
+      var old = sh.getRange(row, 1, 1, REP_COLS.length).getValues()[0];
+      sh.getRange(row, 1, 1, 10).setValues([vals]);
+      if (old[10] !== 'new') sh.getRange(row, 11).setValue('new');   // the parent added more: back to the admin's list
+      if (rt && !old[13]) sh.getRange(row, 14).setValue(String(rt).slice(0, 400));
+    } else {
+      sh.appendRow(vals.concat(['new', '', '', String(rt || '').slice(0, 400), '', '']));
+    }
+  } finally { lock.releaseLock(); }
+  return { ok: true, id: id };
+}
+/* parent came from the web chat into LINE / Messenger with a TSKR id: remember where to reply */
+function reportLink_(id, rt, ch) {
+  var sh = repTab_(), row = repRow_(sh, id);
+  if (!row) return false;
+  var cur = sh.getRange(row, 14).getValue();
+  if (!cur) { sh.getRange(row, 14).setValue(String(rt).slice(0, 400)); sh.getRange(row, 3).setValue(String(ch || '').slice(0, 6)); }
+  return true;
+}
+function reports_(b) {
+  var P = PropertiesService.getScriptProperties();
+  if (!P.getProperty('ADMIN_KEY') || b.adminKey !== P.getProperty('ADMIN_KEY')) return { ok: false, error: 'admin' };
+  var v = repTab_().getDataRange().getValues(), rows = [];
+  for (var i = v.length - 1; i >= 1 && rows.length < 80; i--) {
+    var r = {}; REP_COLS.forEach(function (k, j) { r[k] = v[i][j]; });
+    if (!b.all && r.status !== 'new') continue;
+    r.canPush = !!r.rt; delete r.rt;
+    try { r.asks = JSON.parse(r.asks || '[]'); } catch (e) { r.asks = []; }
+    try { r.short = JSON.parse(r.short || '[]'); } catch (e) { r.short = []; }
+    rows.push(r);
+  }
+  return { ok: true, rows: rows, push: !!P.getProperty('WORKER_URL') };
+}
+/* admin: {id, picks:[sku], message, status:'sent'|'done'|'closed', by} ; 'sent' pushes into the parent's chat when it can */
+function setreport_(b) {
+  var P = PropertiesService.getScriptProperties();
+  if (!P.getProperty('ADMIN_KEY') || b.adminKey !== P.getProperty('ADMIN_KEY')) return { ok: false, error: 'admin' };
+  if (['sent', 'done', 'closed'].indexOf(b.status) < 0) return { ok: false, error: 'bad_status' };
+  var sh = repTab_(), row = repRow_(sh, String(b.id || ''));
+  if (!row) return { ok: false, error: 'not_found' };
+  var picks = (b.picks || []).slice(0, 6).map(function (s) { return String(s).slice(0, 30); });
+  var msg = String(b.message || '').slice(0, 1500);
+  var rt = sh.getRange(row, 14).getValue(), pushed = false, pushErr = '';
+  if (b.status === 'sent' && b.push !== false) {
+    if (!rt) pushErr = 'no_chat';
+    else if (!P.getProperty('WORKER_URL')) pushErr = 'no_worker';
+    else {
+      try {
+        var C = botCore_(), cards = picks.map(function (s) { return C.cardFor(s); }).filter(Boolean);
+        var r = UrlFetchApp.fetch(P.getProperty('WORKER_URL').replace(/\/$/, '') + '/push', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+          payload: JSON.stringify({ key: P.getProperty('BOT_KEY'), rt: rt, msgs: [{ text: msg, cards: cards, chips: ['คุยกับครู', 'Tiny Smart'] }] }) });
+        var j = {}; try { j = JSON.parse(r.getContentText() || '{}'); } catch (e) {}
+        pushed = r.getResponseCode() === 200 && j.ok === true; if (!pushed) pushErr = String(j.error || ('HTTP ' + r.getResponseCode())).slice(0, 200);
+      } catch (err) { pushErr = String(err.message || err).slice(0, 200); }
+    }
+  }
+  /* the teacher is in the conversation now: keep the bot quiet for a while in that chat */
+  if (pushed) {
+    var cache = CacheService.getScriptCache(), u = cache.get('ridu:' + b.id);
+    if (u) { var st = {}; try { st = JSON.parse(cache.get('bots:' + u) || '{}') || {}; } catch (e) {} st.mute = Date.now() + BOT_MUTE_MS; cache.put('bots:' + u, JSON.stringify(st), BOT_TTL); }
+  }
+  sh.getRange(row, 11, 1, 3).setValues([[b.status, picks.join(','), msg]]);
+  sh.getRange(row, 15, 1, 2).setValues([[b.status === 'sent' ? new Date() : sh.getRange(row, 15).getValue(), String(b.by || '').slice(0, 40)]]);
+  return { ok: true, pushed: pushed, pushErr: pushErr };
 }
 
 /* TSKC1.<t|i|s>.<m<months>|x>.<b|g|x>.<FM-EF-LG-LN-CR-SE|x>.<act-ada-emo-sen-soc-per|x> */

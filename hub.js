@@ -198,17 +198,17 @@ var _set=window.setLang;
 window.setLang=function(l){if(_set)_set(l);store('tsk-lang',l);try{var ap=appState();if(ap.lang!==l){ap.lang=l;store('wsgen3-adm',ap)}}catch(e){}initShop();if(!$('#bo').hidden)drawBo();if(!$('#co').hidden)drawCo()};
 
 /* ---------- back office ---------- */
-var bo={tab:'home',q:'',type:'all',todo:false,ost:'new',orders:null,files:{},omsg:''};
+var bo={tab:'home',q:'',type:'all',todo:false,ost:'new',orders:null,files:{},omsg:'',reps:null,rmsg:'',rall:false,rpush:false,rsel:{}};
 var authed=function(){return SS.get('tsk-admin')==='1'};
 function openBo(){$('#bo').hidden=false;document.body.style.overflow='hidden';drawBo()}
 function closeBo(){$('#bo').hidden=true;document.body.style.overflow='';if(/admin/.test(location.hash))history.replaceState(null,'',location.pathname);initShop()}
 function drawBo(){
   var el=$('#bo');
   if(!authed()){el.hidden=true;document.body.style.overflow='';openLogin('in');return}
-  var tabs=[['home',T('Workspace','งานหลังบ้าน')],['orders',T('Orders','คำสั่งซื้อ')],['products',T('Products','สินค้า')],['shop',T('Shop settings','ตั้งค่าร้าน')]].concat(isOwner()?[['team',T('Team','ทีมงาน')]]:[]);
+  var tabs=[['home',T('Workspace','งานหลังบ้าน')],['reports','🤖 '+T('AI reports','รายงาน AI')],['orders',T('Orders','คำสั่งซื้อ')],['products',T('Products','สินค้า')],['shop',T('Shop settings','ตั้งค่าร้าน')]].concat(isOwner()?[['team',T('Team','ทีมงาน')]]:[]);
   el.innerHTML='<div class="bo-top"><b>Tiny Steps Kids · '+T('Back office','หลังบ้าน')+'</b><span class="sp"></span><button id="boview">👀 '+T('View as customer','ดูหน้าเว็บแบบลูกค้า')+'</button><button id="boout">'+T('Sign out','ออกจากระบบ')+'</button></div>'+
     '<div class="bo-tabs" role="tablist">'+tabs.map(function(t){return '<button role="tab" data-bt="'+t[0]+'" aria-selected="'+(bo.tab===t[0])+'">'+t[1]+'</button>'}).join('')+'</div><div class="bo-body" id="bobody"></div>';
-  if(bo.tab==='team'&&!isOwner())bo.tab='home';({home:drawHome,orders:drawOrders,products:drawProducts,shop:drawShopCfg,team:drawTeam})[bo.tab]();
+  if(bo.tab==='team'&&!isOwner())bo.tab='home';({home:drawHome,reports:drawReports,orders:drawOrders,products:drawProducts,shop:drawShopCfg,team:drawTeam})[bo.tab]();
 }
 function tile(icon,en,th_,den,dth,href,attr){return '<a class="bo-tile" '+(href?'href="'+href+'"':'')+(attr||'')+'><i>'+icon+'</i><b>'+T(en,th_)+'</b><small>'+T(den,dth)+'</small></a>'}
 function drawHome(){
@@ -224,6 +224,7 @@ function drawHome(){
     tile('🧪','Coding & Thinking Lab','Coding & Thinking Lab','Check the lab activities.','ดูกิจกรรมใน Lab',APP+'#adm=lab')+
     tile('⚙️','Worksheet settings','ตั้งค่า Worksheet','Set prices, logo, Google Sheet link and AI keys.','ตั้งราคาชุด โลโก้ ลิงก์ Google Sheet และคีย์ AI',APP+'#adm=settings')+
     '</div><h3 class="bo-h">'+T('Customers & shop','ลูกค้าและร้านค้า')+'</h3><div class="bo-tiles">'+
+    tile('🤖','AI reports','รายงาน AI','Tiny Smart talked with a parent: pick the toys and send them.','Tiny Smart คุยกับผู้ปกครองแล้ว เลือกของเล่นให้ แล้วส่งกลับเข้าแชท','',' data-bt="reports" role="button"')+
     tile('📦','Orders','คำสั่งซื้อ','Check transfers, prepare and ship.','ตรวจการโอน เตรียมของ และส่งของ','',' data-bt="orders" role="button"')+
     tile('🛍️','Products ('+ps.length+')','สินค้า ('+ps.length+')',todo+' not sorted yet, '+noprice+' without price.','ยังไม่ได้จัดหมวด '+todo+' ชิ้น ยังไม่มีราคา '+noprice+' ชิ้น','',' data-bt="products" role="button"')+
     tile('👨‍👩‍👧','Members','สมาชิก','See parents, children and their sets.','ดูรายชื่อผู้ปกครอง ลูก และชุดที่ซื้อ',APP+'#adm=members')+
@@ -236,6 +237,70 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 document.addEventListener('submit',function(e){if(!e.target||e.target.id!=='boai')return;e.preventDefault();var q=($('#boaiq').value||'').trim();
   if(boaiBtn==='make'){location.href=APP+'#adm=create&ai='+encodeURIComponent(q);return}
   if(window.TSK_AI&&TSK_AI.ask)TSK_AI.ask(q||L('Help me find products','ช่วยหาสินค้าให้หน่อย'));else alert(L('The AI chat is still loading, try again in a moment.','แชท AI กำลังโหลด ลองอีกครั้งค่ะ'))});
+/* AI reports: Tiny Smart asks the parent, the admin picks (Sheet tab ai_reports, actions reports / setreport) */
+function prodBy(sku){return all().filter(function(p){return p.sku===sku})[0]}
+function loadReports(){bo.rmsg=L('Loading…','กำลังโหลด…');drawReports();
+  post({action:'reports',adminKey:akey(),all:bo.rall}).then(function(j){if(!j.ok){bo.rmsg=j.error==='admin'?L('Admin key is wrong.','รหัส ADMIN_KEY ไม่ถูกต้อง'):String(j.error);bo.reps=null;if(j.error==='admin')SS.del('tsk-adminkey')}
+      else{bo.reps=j.rows;bo.rpush=!!j.push;bo.rmsg='';j.rows.forEach(function(r){if(!bo.rsel[r.id]){var ai=String(r.ai_picks||'').split(',').filter(Boolean);bo.rsel[r.id]={picks:ai,msg:''}}})}drawReports()})
+   .catch(function(err){bo.rmsg=String(err.message)==='noapi'?L('Add the Google Sheet link in Shop settings first.','ใส่ลิงก์ Google Sheet ในแท็บตั้งค่าร้านก่อน'):L('Could not reach the Google Sheet. Did you paste tiny-smart-bot.gs and deploy a new version?','ต่อ Google Sheet ไม่ได้ วาง tiny-smart-bot.gs และกด Deploy เวอร์ชันใหม่แล้วหรือยัง');bo.reps=bo.reps||[];drawReports()})}
+function repMsg(r){var sel=bo.rsel[r.id],ps=sel.picks.map(prodBy).filter(Boolean);
+  return L('Hello, Kru Lukpad here. I have read your child\'s result and picked these for them:','สวัสดีค่ะ ครูลูกปัทอ่านผลของน้องแล้ว เลือกของเล่นที่เหมาะกับน้องไว้ให้ค่ะ')+'\n'+
+    ps.map(function(p){return '• '+pname(p)+(p.price?' ('+baht(p.price)+')':'')}).join('\n')+'\n'+L('Tap a card below to see it or order. Ask me anything here.','กดการ์ดด้านล่างเพื่อดูหรือสั่งซื้อได้เลยค่ะ มีคำถามพิมพ์ถามครูในแชทนี้ได้เลยนะคะ')}
+function drawReports(){
+  var b=$('#bobody');if(!b||bo.tab!=='reports')return;
+  if(!api()||!akey()){b.innerHTML='<div class="bo-note">'+T('When Tiny Smart has finished asking a parent (web chat, LINE or Messenger), it writes a report to your Google Sheet (tab ai_reports). You pick the products here and send them to the parent. Enter the admin key from Script Properties.','เมื่อ Tiny Smart คุยกับผู้ปกครองจบ (แชทเว็บ LINE หรือ Messenger) จะส่งรายงานเข้า Google Sheet (แท็บ ai_reports) แอดมินเลือกของเล่นที่นี่ แล้วส่งให้ผู้ปกครอง ใส่รหัส ADMIN_KEY จาก Script Properties เพื่อเปิดดู')+'</div>'+
+    (bo.rmsg?'<p class="bo-err">'+esc(bo.rmsg)+'</p>':'')+(api()?'':'<p class="bo-err">'+T('No Google Sheet link yet: add it in Shop settings.','ยังไม่มีลิงก์ Google Sheet ใส่ได้ในแท็บตั้งค่าร้าน')+'</p>')+
+    '<div class="bo-bar"><input id="boakey" type="password" placeholder="ADMIN_KEY" style="min-width:240px"><button class="bo-btn pri" id="borkeygo">'+T('Open reports','เปิดดูรายงาน')+'</button></div>';return}
+  if(bo.reps===null&&!bo.rmsg){loadReports();return}
+  var rs=bo.reps||[],CH={web:'🌐 Web',line:'💚 LINE',fb:'💙 Messenger'};
+  b.innerHTML='<div class="bo-bar"><button class="chip" data-rall="0" aria-pressed="'+(!bo.rall)+'">'+T('To pick','รอเลือกของ')+'</button><button class="chip" data-rall="1" aria-pressed="'+bo.rall+'">'+T('All','ทั้งหมด')+'</button>'+
+    '<span style="flex:1"></span><button class="bo-btn" id="borreload">↻ '+T('Refresh','โหลดใหม่')+'</button></div>'+(bo.rmsg?'<p class="bo-note">'+esc(bo.rmsg)+'</p>':'')+
+    (bo.reps&&!rs.length?'<p class="pempty">'+T('No reports waiting. 🎉','ยังไม่มีรายงานรอเลือกของ 🎉')+'</p>':'')+
+    rs.map(function(r){var sel=bo.rsel[r.id]||(bo.rsel[r.id]={picks:[],msg:''}),id=esc(r.id),ai=String(r.ai_picks||'').split(',');
+      var opts=(r.short||[]).map(function(x){return x.sku}),extra=sel.picks.filter(function(s){return opts.indexOf(s)<0});
+      var row=function(sku,tag){var p=prodBy(sku)||{sku:sku,name:sku},on=sel.picks.indexOf(sku)>=0;
+        return '<label class="bo-rp"><input type="checkbox" data-rpick="'+esc(sku)+'" data-id="'+id+'"'+(on?' checked':'')+'>'+(p.img?'<img src="'+esc(p.img)+'" alt="">':'<i>🎁</i>')+'<span><b>'+esc(pname(p))+'</b><small>'+esc(sku)+(p.price?' · '+baht(p.price):' · '+T('no price','ยังไม่มีราคา'))+(tag?' · '+tag:'')+'</small></span></label>'};
+      var q=(sel.q||'').toLowerCase(),hits=q?all().filter(function(p){return (p.sku+' '+p.name+' '+(p.name_th||'')).toLowerCase().indexOf(q)>=0&&sel.picks.indexOf(p.sku)<0}).slice(0,8):[];
+      var st={new:['#fff4d6','#8a5a00',T('To pick','รอเลือกของ')],sent:['#e6f7f4','#0f766e',T('Sent','ส่งแล้ว')],done:['#e6f7f4','#0f766e',T('Done','เสร็จ')],closed:['#eef1f4','#4b5b66',T('Closed','ปิดเรื่อง')]}[r.status]||['#eef1f4','#4b5b66',r.status];
+      return '<div class="bo-ord bo-rep"><div class="bo-ordh"><b>'+id+'</b><small>'+(CH[r.ch]||esc(r.ch))+' · '+(r.at?new Date(r.at).toLocaleString(th()?'th-TH':'en-GB'):'')+'</small><span class="stt" style="background:'+st[0]+';color:'+st[1]+'">'+st[2]+'</span></div>'+
+        '<pre class="bo-rsum">'+esc(r.summary)+'</pre>'+
+        ((r.asks||[]).length?'<details><summary>💬 '+T('What the parent said','ผู้ปกครองพิมพ์ว่า')+'</summary><ul>'+r.asks.map(function(a){return '<li>'+esc(a)+'</li>'}).join('')+'</ul></details>':'')+
+        '<h4 class="bo-h">'+T('Pick products (AI ticked its 3)','เลือกสินค้า (AI ติ๊กไว้ให้ 3 ชิ้น แก้ได้)')+'</h4><div class="bo-rps">'+
+          opts.map(function(s){return row(s,ai.indexOf(s)>=0?'🤖 AI':'')}).join('')+extra.map(function(s){return row(s,'✋ '+T('added','เพิ่มเอง'))}).join('')+'</div>'+
+        '<div class="bo-bar"><input data-rq="'+id+'" value="'+esc(sel.q||'')+'" placeholder="'+L('Add another product: type SKU or name','เพิ่มสินค้าอื่น: พิมพ์ SKU หรือชื่อ')+'" style="flex:1;min-width:200px"></div>'+
+        (hits.length?'<div class="bo-rps">'+hits.map(function(p){return '<button class="bo-btn" data-radd="'+esc(p.sku)+'" data-id="'+id+'">+ '+esc(pname(p))+' <small>'+esc(p.sku)+'</small></button>'}).join('')+'</div>':'')+
+        '<h4 class="bo-h">'+T('Message to the parent','ข้อความถึงผู้ปกครอง')+'</h4><textarea data-rmsg="'+id+'" rows="5" style="width:100%;border:2px solid #e8f4fd;border-radius:12px;padding:10px;font:inherit">'+esc(sel.edited?sel.msg:repMsg(r))+'</textarea>'+
+        (r.draft?'<details><summary>🤖 '+T('AI draft','ข้อความที่ AI ร่างไว้')+'</summary><p class="bo-help" style="white-space:pre-wrap">'+esc(r.draft)+'</p><button class="bo-btn" data-ruse="'+id+'">'+T('Use this text','ใช้ข้อความนี้')+'</button></details>':'')+
+        '<div class="bo-bar" style="margin:10px 0 0">'+
+          (r.canPush&&bo.rpush?'<button class="bo-btn pri" data-rsend="'+id+'">📨 '+T('Send into the parent\'s ','ส่งเข้าแชท ')+(r.ch==='fb'?'Messenger':'LINE')+'</button>':
+            '<button class="bo-btn pri" data-rcopy="'+id+'">📋 '+T('Copy message, mark sent','คัดลอกข้อความ แล้วทำเครื่องหมายว่าส่งแล้ว')+'</button>')+
+          '<button class="bo-btn" data-rclose="'+id+'">'+T('Close','ปิดเรื่อง')+'</button>'+
+          (r.canPush?'':'<small class="bo-help">'+(r.ch==='web'?T('This parent has not opened LINE / Messenger yet: copy the message and reply in your inbox when they write.','ผู้ปกครองคนนี้ยังไม่ได้กดเข้า LINE / Messenger คัดลอกข้อความไว้ตอบในกล่องข้อความเมื่อเขาทักมา'):T('Set WORKER_URL in Script Properties to send directly.','ใส่ WORKER_URL ใน Script Properties เพื่อส่งเข้าแชทได้ตรง'))+'</small>')+
+        '</div></div>'}).join('');
+}
+function repSet(id,status,push){var sel=bo.rsel[id]||{picks:[]},ta=document.querySelector('[data-rmsg="'+id+'"]'),msg=ta?ta.value.trim():'';
+  return post({action:'setreport',adminKey:akey(),id:id,status:status,picks:sel.picks,message:msg,push:push,by:SS.get('tsk-staff')||'admin'})}
+function repText(id){var sel=bo.rsel[id]||{picks:[]},ta=document.querySelector('[data-rmsg="'+id+'"]');
+  return (ta?ta.value.trim():'')+'\n\n'+sel.picks.map(function(s){var p=prodBy(s);return (p?pname(p):s)+': '+location.href.split('#')[0]+'#p='+encodeURIComponent(s)}).join('\n')}
+document.addEventListener('change',function(e){var c=e.target.closest&&e.target.closest('[data-rpick]');if(!c)return;var sel=bo.rsel[c.dataset.id],s=c.dataset.rpick;
+  sel.picks=sel.picks.filter(function(x){return x!==s});if(c.checked){if(sel.picks.length>=6){c.checked=false;toast(L('Up to 6 products','เลือกได้สูงสุด 6 ชิ้น'));return}sel.picks.push(s)}
+  drawReports()});
+document.addEventListener('input',function(e){var q=e.target.closest&&e.target.closest('[data-rq]');if(q){bo.rsel[q.dataset.rq].q=q.value;var pos=q.selectionStart;drawReports();var n=document.querySelector('[data-rq="'+q.dataset.rq+'"]');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}return}
+  var m=e.target.closest&&e.target.closest('[data-rmsg]');if(m){bo.rsel[m.dataset.rmsg].msg=m.value;bo.rsel[m.dataset.rmsg].edited=true}});
+document.addEventListener('click',function(e){if(!e.target.closest)return;var t;
+  if(e.target.id==='borkeygo'){var v=$('#boakey').value.trim();if(v){SS.set('tsk-adminkey',v);bo.reps=null;bo.rmsg='';loadReports()}return}
+  if(e.target.id==='borreload'){loadReports();return}
+  if(t=e.target.closest('[data-rall]')){bo.rall=t.dataset.rall==='1';loadReports();return}
+  if(t=e.target.closest('[data-radd]')){var sel=bo.rsel[t.dataset.id];if(sel.picks.length>=6){toast(L('Up to 6 products','เลือกได้สูงสุด 6 ชิ้น'));return}sel.picks.push(t.dataset.radd);sel.q='';drawReports();return}
+  if(t=e.target.closest('[data-ruse]')){var r=(bo.reps||[]).filter(function(x){return x.id===t.dataset.ruse})[0];if(r){bo.rsel[r.id].msg=r.draft;bo.rsel[r.id].edited=true;drawReports()}return}
+  if(t=e.target.closest('[data-rsend]')){var id=t.dataset.rsend;if(!(bo.rsel[id]||{}).picks.length){toast(L('Tick at least one product','เลือกสินค้าอย่างน้อย 1 ชิ้น'));return}t.disabled=true;
+    repSet(id,'sent',true).then(function(j){if(!j.ok){toast(String(j.error));t.disabled=false;return}
+      if(j.pushed)toast(L('Sent into the parent\'s chat','ส่งเข้าแชทผู้ปกครองแล้ว'));else{copyTxt(repText(id));toast(L('Could not send directly ('+j.pushErr+'). Message copied: paste it in your inbox.','ส่งตรงไม่ได้ ('+j.pushErr+') คัดลอกข้อความให้แล้ว วางตอบในกล่องข้อความได้เลย'))}loadReports()})
+     .catch(function(){t.disabled=false;toast(L('Could not reach the Sheet','ต่อชีตไม่ได้'))});return}
+  if(t=e.target.closest('[data-rcopy]')){var id2=t.dataset.rcopy;copyTxt(repText(id2));repSet(id2,'sent',false).then(function(j){toast(j.ok?L('Copied and marked sent','คัดลอกแล้ว และทำเครื่องหมายว่าส่งแล้ว'):String(j.error));loadReports()});return}
+  if(t=e.target.closest('[data-rclose]')){repSet(t.dataset.rclose,'closed',false).then(function(){loadReports()});return}
+});
+function copyTxt(t){try{navigator.clipboard.writeText(t)}catch(e){}}
 /* orders */
 function akey(){return SS.get('tsk-adminkey')||''}
 function loadOrders(){bo.omsg=L('Loading…','กำลังโหลด…');drawOrders();

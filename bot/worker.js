@@ -2,6 +2,7 @@
  *
  *   LINE webhook URL       https://<worker>.workers.dev/line
  *   Messenger callback URL https://<worker>.workers.dev/fb     (verify token = FB_VERIFY)
+ *   /push                  only for the shop's Apps Script (BOT_KEY): sends the admin's picks into the parent's chat
  *
  * Why a Worker and not Apps Script directly: LINE and Meta sign every webhook in a request header
  * (x-line-signature, x-hub-signature-256). Apps Script cannot read request headers, so it cannot check them.
@@ -34,6 +35,14 @@ export default {
     }
     if (req.method !== 'POST') return new Response('Tiny Smart bridge is running', { status: 200 });
     const raw = await req.text();
+    /* the shop's Apps Script sends the admin's picks: {key, rt, msgs} */
+    if (url.pathname === '/push') {
+      let b = {}; try { b = JSON.parse(raw); } catch (e) {}
+      if (!env.BOT_KEY || b.key !== env.BOT_KEY) return json({ ok: false, error: 'forbidden' }, 403);
+      const to = await openRt(env, b.rt);
+      if (!to) return json({ ok: false, error: 'bad_rt' }, 400);
+      return json(await push(env, to, b.msgs || []));
+    }
     if (url.pathname === '/line') {
       if (!env.LINE_SECRET || !env.LINE_TOKEN) return new Response('off', { status: 404 });
       const sig = req.headers.get('x-line-signature') || '';
@@ -66,6 +75,38 @@ async function hashId(env, ch, id) {
   const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ch + ':' + id + ':' + env.BOT_KEY)));
   return [...h].slice(0, 20).map(b => b.toString(16).padStart(2, '0')).join('');
 }
+const json = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: { 'Content-Type': 'application/json' } });
+/* rt = where to send the admin's reply later, encrypted (AES-GCM, key from BOT_KEY) so the Sheet never holds a raw LINE / Facebook id */
+async function rtKey(env) { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('rt:' + env.BOT_KEY)); return crypto.subtle.importKey('raw', d, 'AES-GCM', false, ['encrypt', 'decrypt']); }
+const b64u = a => btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+async function makeRt(env, ch, id) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await rtKey(env), new TextEncoder().encode(ch + ':' + id)));
+  return b64u(iv) + '.' + b64u(ct);
+}
+async function openRt(env, rt) {
+  try { const [iv, ct] = String(rt || '').split('.'); const p = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64u(iv) }, await rtKey(env), unb64u(ct));
+    const t = new TextDecoder().decode(p), i = t.indexOf(':'); return { ch: t.slice(0, i), id: t.slice(i + 1) }; } catch (e) { return null; }
+}
+async function push(env, to, msgs) {
+  if (to.ch === 'line') {
+    if (!env.LINE_TOKEN) return { ok: false, error: 'line_off' };
+    const r = await fetch('https://api.line.me/v2/bot/message/push', { method: 'POST', headers: lineH(env), body: JSON.stringify({ to: to.id, messages: toLine(msgs).slice(0, 5) }) });
+    return r.ok ? { ok: true } : { ok: false, error: 'line ' + r.status + ' ' + (await r.text()).slice(0, 150) };
+  }
+  if (to.ch === 'fb') {
+    if (!env.FB_PAGE_TOKEN) return { ok: false, error: 'fb_off' };
+    /* inside 24 hours of the parent's last message a normal reply works; later only HUMAN_AGENT (7 days, needs Meta approval) */
+    for (const m of toFb(msgs)) {
+      let r = await fbSend(env, { recipient: { id: to.id }, messaging_type: 'RESPONSE', message: m });
+      if (!r.ok) r = await fbSend(env, { recipient: { id: to.id }, messaging_type: 'MESSAGE_TAG', tag: 'HUMAN_AGENT', message: m });
+      if (!r.ok) return { ok: false, error: 'fb ' + r.status + ' ' + r.text.slice(0, 150) };
+    }
+    return { ok: true };
+  }
+  return { ok: false, error: 'bad_channel' };
+}
 async function askBrain(env, o) {
   const r = await fetch(env.GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify(Object.assign({ action: 'bot', key: env.BOT_KEY }, o)), redirect: 'follow' });
@@ -87,7 +128,8 @@ async function onLine(body, env) {
     if (ev.source.type === 'user')
       fetch('https://api.line.me/v2/bot/chat/loading/start', { method: 'POST', headers: lineH(env), body: JSON.stringify({ chatId: ev.source.userId, loadingSeconds: 20 }) }).catch(() => {});
     const uid = await hashId(env, 'line', ev.source.userId);
-    const res = await askBrain(env, { ch: 'line', uid, text, follow, lang: 'th' });
+    const rt = await makeRt(env, 'line', ev.source.userId);
+    const res = await askBrain(env, { ch: 'line', uid, rt, text, follow, lang: 'th' });
     const msgs = toLine(res.msgs || []);
     if (!msgs.length) continue;
     const r = await fetch('https://api.line.me/v2/bot/message/reply', { method: 'POST', headers: lineH(env), body: JSON.stringify({ replyToken: ev.replyToken, messages: msgs.slice(0, 5) }) });
@@ -126,7 +168,8 @@ async function onFb(body, env) {
     else continue;
     await fbSend(env, { recipient: { id: psid }, sender_action: 'typing_on' }).catch(() => {});
     const uid = await hashId(env, 'fb', psid);
-    const res = await askBrain(env, { ch: 'fb', uid, text, ref, follow: !text && !ref, lang: 'th' });
+    const rt = await makeRt(env, 'fb', psid);
+    const res = await askBrain(env, { ch: 'fb', uid, rt, text, ref, follow: !text && !ref, lang: 'th' });
     const msgs = toFb(res.msgs || []);
     for (const m of msgs) await fbSend(env, { recipient: { id: psid }, messaging_type: 'RESPONSE', message: m });
   }
@@ -135,7 +178,9 @@ async function fbSend(env, payload) {
   const v = env.FB_GRAPH || 'v23.0';
   const r = await fetch('https://graph.facebook.com/' + v + '/me/messages?access_token=' + encodeURIComponent(env.FB_PAGE_TOKEN),
     { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-  if (!r.ok) console.log('fb send', r.status, await r.text());
+  const text = r.ok ? '' : await r.text();
+  if (!r.ok) console.log('fb send', r.status, text);
+  return { ok: r.ok, status: r.status, text };
 }
 function toFb(list) {
   const out = []; let chips = [];

@@ -207,3 +207,11 @@ button [data-lang],label.bo-btn [data-lang]{pointer-events:none}
 .bo-ai-s{margin:6px 0;font-size:14px;color:#4b5b66}.bo-ai-s a{color:#5b2fd6;font-weight:700}
 .bo-ai-f{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.bo-ai-f input{flex:1;min-width:220px;font:inherit;font-size:15px;padding:10px 14px;border-radius:999px;border:1.5px solid #cfe6f3;background:#fff}
 .bo-ai-f button{font:inherit;font-weight:700;padding:10px 16px;border-radius:999px;border:1.5px solid #8B5CF6;background:#fff;color:#5b2fd6;cursor:pointer}.bo-ai-f button.pri{background:#8B5CF6;color:#fff}
+/* AI reports (back office) */
+.bo-rsum{white-space:pre-wrap;font:inherit;font-size:13.5px;background:#f5faff;border:1px solid #dcecf7;border-radius:12px;padding:10px 12px;margin:8px 0}
+.bo-rep details{margin:6px 0;font-size:13px}.bo-rep details ul{margin:6px 0 0 18px;padding:0}
+.bo-rps{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin:6px 0 10px}
+.bo-rp{display:flex;gap:8px;align-items:center;border:2px solid #eee8fb;border-radius:12px;padding:6px 8px;cursor:pointer;background:#fff}
+.bo-rp:has(input:checked){border-color:#8B5CF6;background:#f5f0ff}
+.bo-rp img,.bo-rp i{width:44px;height:44px;border-radius:8px;object-fit:cover;flex:none;display:grid;place-items:center;font-style:normal;background:#f2f7fb}
+.bo-rp span{display:flex;flex-direction:column;min-width:0}.bo-rp small{color:#4b5b66;font-size:11.5px}
