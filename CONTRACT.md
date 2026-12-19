@@ -1,6 +1,6 @@
 # ข้อตกลงกลาง Tiny Step Kids (CONTRACT.md)
 
-เวอร์ชัน 1.9 · 19 ธ.ค. 2026
+เวอร์ชัน 1.10 · 19 ธ.ค. 2026
 ที่เก็บ: ไฟล์ `CONTRACT.md` ที่โฟลเดอร์บนสุดของ repo `natchanontitle-cloud/Tinystepkids-krulukpad`
 
 ไฟล์นี้เป็นตัวจริงเพียงชุดเดียว ทุกโปรเจกต์ต้องทำตามไฟล์นี้ ได้แก่ เว็บหลัก แบบประเมิน INNR16 และแอปใบงานกับของเล่น
@@ -33,7 +33,7 @@
 - ตะกร้าและการสั่งซื้ออยู่ในเว็บหลัก ลูกค้ากรอกชื่อ เบอร์โทร ที่อยู่ (เมื่อมีของต้องส่ง) แนบสลิปได้ และต้องติ๊กยินยอม คำสั่งซื้อส่งไปที่ Apps Script ตัวเดิม (`TSK_SHOP.api`) action `order` แล้วบันทึกในแท็บ `shop_orders` (order_id, date, status, name, phone, contact, address, items JSON, total, note, slip, tracking, updated) สถานะคือ `new` รอตรวจโอน → `paid` → `shipped` หรือ `done` หรือ `cancel`
 - ลูกค้าเช็กสถานะด้วย action `myorder` (เลขคำสั่งซื้อ + เลขท้ายเบอร์ 4 ตัว) เห็นลิงก์ไฟล์ออนไลน์เมื่อสถานะเป็น paid ขึ้นไป แอดมินใช้ action `orders` `setorder` `setfile` ซึ่งต้องมี `ADMIN_KEY`
 - แก้สินค้าในหลังบ้านจะเก็บไว้ในเครื่องนั้นก่อน (localStorage `tsk-products-v1`) แล้วกด "ส่งขึ้นเว็บ" เพื่อได้ไฟล์ `products.js` ใหม่ไปแทนของเดิมใน repo
-- ตรวจก่อนขาย (ตั้งแต่ v1.9): สินค้าใหม่ทุกชิ้น (Worksheet หรือของเล่น) มีช่อง `review` = `wait` (รอครูตรวจ) หรือ `fix` (ส่งกลับแก้ พร้อม `rnote`) และจะไม่ขึ้นร้านค้า หน้าแนะนำสินค้า หรือตะกร้า จนกว่า Admin (ครู) จะติ๊กเช็กลิสต์ครบและกดอนุมัติในแท็บ "ตรวจก่อนขาย" ของหลังบ้าน (`#admin=review`) ทีมงานส่งตรวจได้แต่อนุมัติไม่ได้ ช่อง `samples` เป็นรูปตัวอย่างหน้าแบบฝึกหัด (สูงสุด 6 รูป) ลูกค้าเห็นในหน้ารายละเอียดสินค้า ช่อง `pend` คือรูปตัวอย่างชุดใหม่ของสินค้าที่ขายอยู่แล้ว รออนุมัติก่อนแทนรูปเดิม `rinfo` {by,at,set} คือใครส่งตรวจ `ok` {by,at,note} คือบันทึกการอนุมัติ
+- ตรวจก่อนขาย (ตั้งแต่ v1.10): สินค้าใหม่ทุกชิ้น (Worksheet หรือของเล่น) มีช่อง `review` = `wait` (รอครูตรวจ) หรือ `fix` (ส่งกลับแก้ พร้อม `rnote`) และจะไม่ขึ้นร้านค้า หน้าแนะนำสินค้า หรือตะกร้า จนกว่า Admin (ครู) จะติ๊กเช็กลิสต์ครบและกดอนุมัติในแท็บ "ตรวจก่อนขาย" ของหลังบ้าน (`#admin=review`) ทีมงานส่งตรวจได้แต่อนุมัติไม่ได้ ช่อง `samples` เป็นรูปตัวอย่างหน้าแบบฝึกหัด (สูงสุด 6 รูป) ลูกค้าเห็นในหน้ารายละเอียดสินค้า ช่อง `pend` คือรูปตัวอย่างชุดใหม่ของสินค้าที่ขายอยู่แล้ว รออนุมัติก่อนแทนรูปเดิม `rinfo` {by,at,set} คือใครส่งตรวจ `ok` {by,at,note} คือบันทึกการอนุมัติ
 - โรงผลิต Worksheet มีปุ่ม "📸 ส่งรูปตัวอย่างให้ครูตรวจ" ถ่ายรูปหน้าแรกของแต่ละเกม (3–4 รูป กว้าง 640px) แล้ววางใน localStorage `tsk-review-v1` [{sku,name,type,samples,by,at,set}] หลังบ้านของเว็บหลักจะรับเข้าคิวตรวจเองตอนเปิด (ต้องอยู่โดเมนเดียวกัน)
 - แถบบนของเว็บหลักมีปุ่ม "เข้าสู่ระบบ" ลิงก์ไป `<แอปใบงาน>#login` และปุ่ม "สมัครสมาชิก" ลิงก์ไป `<แอปใบงาน>#signup`
 - หน้าแรกของแอปใบงานเป็นหน้าเว็บที่ดูได้โดยไม่ต้องสมัคร มีเกมฝึกทักษะ ชุดตัวอย่าง ของเล่น และสิ่งที่สมาชิกได้ ปุ่ม "ดูชุดใบงานทั้งหมด" เข้าดูแบบผู้เยี่ยมชมได้
@@ -85,6 +85,22 @@ TSK1.<ช่วงอายุ>.<act>-<ada>-<emo>-<sen>-<soc>-<per>
 - รหัสสมาชิก: `TSK-` ตามด้วยตัวเลข 6 หลัก ได้มาจากแฮชของอีเมล
 - รหัสลูก: `<รหัสสมาชิก>-C<ลำดับ>` เช่น `TSK-000123-C1`
 - ลายน้ำบนใบงานใช้รหัสสมาชิก ไม่ใช้ชื่อ
+
+### 3.4 รหัสคุยต่อในแชท TSKC1 (Tiny Smart ใน LINE และ Messenger)
+
+`TSKC1.<ที่มา>.<อายุ>.<เพศ>.<ทักษะ 6 ค่า>.<นิสัย 6 ค่า>` เช่น `TSKC1.t.m54.b.40-25-70-x-60-80.x`
+
+- ที่มา: `t` แบบประเมิน, `i` INNR16, `s` เว็บหลัก
+- อายุ: `m` ตามด้วยจำนวนเดือน (เช่น `m54` = 4 ปีครึ่ง) หรือ `x` ถ้าไม่รู้
+- เพศ: `b` `g` หรือ `x` ใช้เลือกคำเรียกเท่านั้น
+- ทักษะ: FM-EF-LG-LN-CR-SE ค่า 0–100 ช่องที่ไม่มีใส่ `x` ทั้งชุดไม่มีใส่ `x`
+- นิสัย (INNR16 โหมดลูก): act-ada-emo-sen-soc-per ค่า 0–100 หรือ `x`
+- ไม่มีชื่อเด็ก ไม่มีผลคัดกรอง (หัวข้อ 6) สร้างโดย `ai.js` (`TSK_AI.handoff.code()`) ปุ่ม LINE / Messenger ใต้ผลและในแชทเว็บ
+- LINE: `https://line.me/R/oaMessage/<LINE OA ID>/?<ข้อความ>` (ตั้ง LINE OA ID ในหลังบ้าน > ตั้งค่าร้าน แล้วส่งขึ้นเว็บ ถ้ายังไม่ตั้ง ปุ่มจะคัดลอกข้อความแล้วเปิดลิงก์เพิ่มเพื่อนเดิม)
+- Messenger: `https://m.me/<เพจ>?ref=<TSKC1>&text=<ข้อความ>`
+- **โหมดเลือกของ `TSK_SHOP.picks`:** `both` (ค่าเริ่ม, Nat เลือก 19 ธ.ค.) ผู้ปกครองเห็นของแนะนำเรียงอันดับ 1-2-3 ทันที (ของเล่น และ Worksheet แยกกัน มีเหตุผลเป็นภาษาคน) + ชุดเริ่มต้นใส่ตะกร้าทีเดียว + สินค้าแนะนำเพิ่มเติม และ Tiny Smart ยังส่งรายงานให้แอดมินด้วย · `admin` ผู้ปกครองไม่เห็นสินค้าจนแอดมินเลือกส่ง · `ai` ไม่มีรายงาน หน้าผลและแชทแสดง "Tiny Smart ทำอะไรไปบ้าง" เป็นขั้นตอนภาษาคน
+- **รายงานให้แอดมิน:** Tiny Smart ถามต่อ (แบบที่อยากได้ สิ่งที่น้องชอบ) แล้วส่งรายงาน `TSKR-xxxxxx` เข้าแท็บชีต `ai_reports` (action `report` สาธารณะ มีโควตาต่อวัน ลบเบอร์/อีเมล) แอดมินเปิดใน `#admin` > รายงาน AI (`reports`, `setreport` ต้องมี ADMIN_KEY) เลือกสินค้าแล้วส่งเข้าแชทผ่าน Worker `/push` ที่อยู่ตอบกลับ (rt) เข้ารหัสโดย Worker ชีตไม่เก็บไอดี LINE/Facebook ตรงๆ ตั้ง `TSK_SHOP.picks='ai'` ถ้าอยากให้ AI ส่งของเองแบบเดิม
+- บอท: Cloudflare Worker `bot/worker.js` ตรวจลายเซ็น LINE / Meta แล้วส่ง `{action:'bot'}` ไป Apps Script (`bot/tiny-smart-bot.gs`) ซึ่งโหลด `products.js` `recs.js` `ai.js` ของเว็บหลักมารันสมองเดียวกับแชทเว็บ (`TSK_AI.core`) ไอดีผู้ใช้ถูกแฮชก่อนถึง Apps Script สถานะแชทเก็บใน Cache 6 ชั่วโมงเท่านั้น ไม่ลงชีต
 
 ## 4. การส่งต่อผลระหว่างหน้า
 
@@ -138,7 +154,7 @@ TSK1.<ช่วงอายุ>.<act>-<ada>-<emo>-<sen>-<soc>-<per>
 
 - เก็บข้อมูลเด็กให้น้อยที่สุด: ชื่อเล่น เดือนปีเกิด และวันที่ผู้ปกครองยินยอม ผู้ปกครองต้องลบข้อมูลได้
 - **ห้ามส่งออกจากหน้าแบบประเมินเด็ดขาด:** ผลคัดกรอง ADHD, ออทิสติก, Attachment, สุขภาพใจพ่อแม่ (PHQ-9/GAD-7 รวมถึงข้อเรื่องทำร้ายตัวเอง) และการทำงานของครอบครัว ผลเหล่านี้ห้ามอยู่ในรหัส ใน `tsk-hub` ในชีต หรือในลิงก์
-- สิ่งที่ส่งออกได้มีแค่รหัส TSKD1 และ TSK1
+- สิ่งที่ส่งออกได้มีแค่รหัส TSKD1, TSK1 และ TSKC1 (ซึ่งมีแค่คะแนนทักษะ นิสัย และอายุ)
 - ถ้าผลน่าห่วง ให้พาผู้ปกครองไปปรึกษาทีม (LINE หรือ Messenger) ไม่ใช่พาไปหน้าร้านค้า
 - ของขวัญหรือของเล่นที่แนะนำต้องมีข้อความกำกับว่า "ไม่ใช่การวินิจฉัยหรือการรักษา"
 - เด็กจะไม่ได้รับไทป์ INNR16 ในงานของเด็กให้ใช้สัตว์ Tiny Step Kids เท่านั้น
@@ -163,8 +179,9 @@ TSK1.<ช่วงอายุ>.<act>-<ada>-<emo>-<sen>-<soc>-<per>
 | 1.5 | 2026-12-13 | เพิ่ม Coding & Thinking Lab (`/Tinystep-toy/#lab`) และแท็บ lab_progress ในชีต |
 | 1.6 | 2026-12-14 | เว็บหลักเป็นศูนย์กลาง: ร้านค้า `#shop` จาก `products.js` (102 SKU) และหลังบ้าน `#admin` ที่ลิงก์ไปแอปใบงานด้วย `#adm=` ตะกร้า สั่งซื้อพร้อมที่อยู่และสลิป แท็บชีต `shop_orders` และ `shop_files` วิธีขาย ship/online/free |
 | 1.7 | 2026-12-19 | แชท "ครูลูกปัท AI" (`ai.js` ในเว็บหลัก) ฝังในทุกเว็บที่โหลด `recs.js` อ่านผลที่หน้าแสดงอยู่ แล้วแนะนำสินค้าในร้าน LLM ผ่าน Apps Script action `chat` (ไม่มีรหัสในหน้าเว็บ) ไม่มีก็ใช้โหมดกฎ |
+| 1.9 | 2026-12-19 | Tiny Smart คุยต่อใน LINE OA และ Messenger: รหัส `TSKC1` (หัวข้อ 3.4) ปุ่มใต้ผล บอท `bot/` (Worker + Apps Script action `bot`) ใช้สมองเดียวกับแชทเว็บ คำว่า "คุยกับครู" ให้บอทเงียบ 12 ชั่วโมงให้ครูตอบเอง แอดมินเลือกของจากรายงาน AI (แท็บ `ai_reports`) แล้วส่งเข้าแชท |
 | 1.8 | 2026-12-19 | ผู้ปกครองขอ Worksheet เฉพาะลูกได้อย่างเดียว (สร้างเองไม่ได้): แชทส่งรหัส `TSKW1.<อายุ>.<ทักษะ>.<ธีม>.<id>` เข้าแท็บ `ws_requests` (action `wsreq`) แอดมินเปิด ตรวจตัวอย่าง อนุมัติในโรงผลิต (`wsreqs`, `setwsreq` ต้องมี ADMIN_KEY) |
-| 1.9 | 2026-12-19 | ตรวจก่อนขาย: สินค้าใหม่มีรูปตัวอย่าง (`samples`) และต้องผ่าน Admin (ครู) ในแท็บ `#admin=review` ก่อนขึ้นร้าน ช่อง `review` `rnote` `pend` `rinfo` `ok` และคิว localStorage `tsk-review-v1` จากโรงผลิต |
+| 1.10 | 2026-12-19 | ตรวจก่อนขาย: สินค้าใหม่มีรูปตัวอย่าง (`samples`) และต้องผ่าน Admin (ครู) ในแท็บ `#admin=review` ก่อนขึ้นร้าน ช่อง `review` `rnote` `pend` `rinfo` `ok` และคิว localStorage `tsk-review-v1` จากโรงผลิต |
 
 ---
 
@@ -177,7 +194,7 @@ This file is the single source of truth shared by four projects: the main websit
   - `TSKD1.<src>.<FM-EF-LG-LN-CR-SE>`: skills, 0–100, `x` = not measured. Sources are dspm, asq3, muef, brief2 and sdq, with the mapping table in 3.1.
   - `TSK1.<band a–f>.<act-ada-emo-sen-soc-per>`: temperament, 0–100. It adjusts toy weights and set size only. Never use it as the skill radar.
 - **Hub (v1.6).** The main site is the one place customers use: quick-start tiles, a shop at `#shop` read from `products.js` (repo root, 102 SKUs from PRODUCT SKU.xlsx), and a staff back office at `#admin` with the same admin login. It hands worksheet work to `<app>#adm=<create|library|members|settings|lab>` and shares the sessionStorage key `tsk-admin`. Product edits stay on the admin device (`tsk-products-v1`) until exported as a new `products.js`. Each product has `sale`: ship (default), online (unlocked after admin confirms payment; file links live only in Sheet tab `shop_files`) or free. Checkout posts action `order` to the same Apps Script, tab `shop_orders`, statuses new → paid → shipped/done/cancel; customers check with `myorder` (order id + last 4 phone digits); `orders`, `setorder`, `setfile` need `ADMIN_KEY`.
-- **Check before sale (v1.9).** Every new product (Worksheet or toy) carries `review` = `wait` or `fix` (with `rnote`) and stays out of the shop, recommendations and cart until Admin (the teacher, owner login only) ticks the checklist and approves in back-office tab `#admin=review`. `samples` = up to 6 sample page pictures, shown to customers in the product popup; `pend` = new samples for a live product awaiting approval; `rinfo` {by,at,set} who submitted; `ok` {by,at,note} approval record. The Worksheet studio button "Send sample pictures for teacher check" captures the first page of each game (640px) into localStorage `tsk-review-v1` [{sku,name,type,samples,by,at,set}], which the back office picks up (same origin).
+- **Check before sale (v1.10).** Every new product (Worksheet or toy) carries `review` = `wait` or `fix` (with `rnote`) and stays out of the shop, recommendations and cart until Admin (the teacher, owner login only) ticks the checklist and approves in back-office tab `#admin=review`. `samples` = up to 6 sample page pictures, shown to customers in the product popup; `pend` = new samples for a live product awaiting approval; `rinfo` {by,at,set} who submitted; `ok` {by,at,note} approval record. The Worksheet studio button "Send sample pictures for teacher check" captures the first page of each game (640px) into localStorage `tsk-review-v1` [{sku,name,type,samples,by,at,set}], which the back office picks up (same origin).
 - **Entry.** The hub website is the first page. Its header has Log in and Sign up buttons that open `<app>#login` and `<app>#signup`. Guests can browse the app's landing page and sets. An account is needed only to buy, add a child profile, or print.
 - **Hand-off.** There are three paths:
   - Copy and paste the code.
@@ -191,6 +208,7 @@ This file is the single source of truth shared by four projects: the main websit
 - **AI helper (v1.7).** `ai.js` (repo root) is the shared "ครูลูกปัท AI" chat. `recs.js` loads it on every page that loads recs.js (shop, Tinysteptest, MBTI-TT); a page can skip it with `window.TSK_AI_OFF=true`. It reads only what the page passed to `TSK_RECS.mount` (skill scores, INNR16 temperament, age) plus `tsk-kid`; screening results never reach it. Code asks for age and goal first, `TSK_RECS.pick` makes the candidate list, and the LLM may only choose from that list. LLM calls go to the shop Apps Script as `{action:'chat',...}` (Script Properties `AI_PUBLIC=on`, `CHAT_PROVIDER`, `CHAT_DAILY_LIMIT`); without it the chat runs on rules. Cards link to `HUB#p=SKU` and write `tsk-cart-v1`.
 - **Tiny Smart (v1.8).** The parent chat in `ai.js` is called **Tiny Smart**. It also answers course questions from the `COURSES` table in `ai.js`: consultation 1.5 h 2,000 baht; group course 15 sessions 16,500 baht (max 3 children); one-to-one course 15 sessions 22,500 baht. Booking goes to Messenger (`TSK_SHOP.order`). Course answers always come from the table, never from the LLM; the LLM also receives `courses` so it never invents a price. Change prices in `ai.js` and here together.
 - **Tiny Smart extras (v1.8).** Recommendations never come back empty (`recs.js` widens the age window, ages above 18 are read as months). Worries such as light or sound sensitivity, late talking or trouble with numbers get a gentle note (see a doctor, low-glare play), never a diagnosis. Parents can type their INNR16 types (e.g. "พ่อ ESTJ แม่ INFP") to get rules-based tips for talking with their child (parent type × child temperament) and with each other (parent × parent). The back office `#admin` Workspace has an AI box: Find opens Tiny Smart, Make opens `Tinystep-toy/#adm=create&ai=<text>` where the admin agent starts with that text.
+- **Chat handoff (v1.9).** Under every result (and in the web chat) parents can tap LINE or Messenger to carry on with Tiny Smart there. The message carries `TSKC1.<t|i|s>.<m<months>|x>.<b|g|x>.<FM..SE 0-100|x>.<act..per 0-100|x>` (no name, no screening). LINE uses `line.me/R/oaMessage/<TSK_SHOP.line>/?text`, Messenger `m.me/<page>?ref=<code>&text=`. `bot/worker.js` (Cloudflare Worker) verifies `x-line-signature` / `x-hub-signature-256`, hashes the user id, and posts `{action:'bot',key:BOT_KEY,ch,uid,text,ref}` to the shop Apps Script. `bot/tiny-smart-bot.gs` loads this repo's `products.js`, `recs.js` and `ai.js` and runs `TSK_AI.core` headless (`window.TSK_AI_HEADLESS`), so web, LINE and Messenger share one brain; the LLM step is the same `chat_`. State lives in CacheService for 6 h only. **Admin picks (default):** the chat asks two more things (kind, what the child loves), then writes a `TSKR-XXXXXX` report (summary, parent's words with phone/e-mail stripped, 8-item shortlist, 3 AI ticks, AI draft) to Sheet tab `ai_reports` (`report` public + daily limit; `reports`/`setreport` ADMIN_KEY). The admin picks in `#admin` > AI reports and sends; Apps Script posts to Worker `/push` with the Worker-encrypted reply address `rt`. `TSK_SHOP.picks='ai'` restores direct picks. "คุยกับครู" mutes the bot for 12 h so staff answer by hand; "Tiny Smart" wakes it.
 - **Worksheet requests (v1.8).** Parents can only request a custom Worksheet; they can never create one. The chat builds `TSKW1.<age>.<skills FM-EF…|ALL>.<theme>.<id>` (no child name) and posts `{action:'wsreq',code,site,note}` (public, daily limit, phone/email stripped) to Sheet tab `ws_requests` (status pending), or hands the code over in Messenger when there is no Apps Script. The admin agent in the Tinystep-toy studio lists the queue (`wsreqs`, ADMIN_KEY), previews the AI draft, and approves or rejects (`setwsreq`). Approval puts the code in the studio's customer box; the admin makes the set and delivers it.
 
 ---
