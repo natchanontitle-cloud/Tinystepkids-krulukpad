@@ -85,11 +85,13 @@ function pick(o){
     tb.book+=0.08*sen;tb.worksheet+=0.05*sen;tb.boardgame+=-0.05*sen;
     w=w.map(function(x){return Math.max(0.1,x)});
   }
+  /* who plays with the child (pre-shop intake): groups and families lean to board games */
+  if(o.playWith==='group'||o.playWith==='sib'||o.playWith==='parent')tb.boardgame+=o.playWith==='parent'?0.06:0.15;if(o.playWith==='alone'){tb.worksheet+=0.05;tb.ziplock+=0.05}
   var seen={};
   var sc=list.map(function(p){var f=prof(p),s=0,n=0;
     f.sk.forEach(function(v,i){s+=v*w[i];n+=v});
     var d=age<f.a?f.a-age:age>f.b?age-f.b:0;
-    return {p:p,f:f,d:d,sc:s/n+(tb[p.type]||0)-0.35*d+(p.img?0.15:0)+(p.price?0.02:0),
+    return {p:p,f:f,d:d,sc:s/n+(tb[p.type]||0)-0.35*d+(p.img?0.15:0)+(p.price?0.02:0)-(o.budget&&p.price&&+p.price>o.budget?0.6:0),
       why:SK.map(function(k,i){return [k,f.sk[i]*w[i]]}).sort(function(a,b){return b[1]-a[1]}).slice(0,2).map(function(x){return x[0]})}})
    .sort(function(a,b){return b.sc-a.sc});
   /* never come back empty: widen the age window until there are at least 6 items (out-of-age items still score lower) */
@@ -145,7 +147,7 @@ function mount(el,o){
   var kid=o.kid||getKid()||{};
   var box=document.createElement('div');box.className='tskr';el.appendChild(box);
   function draw(){
-    var m=ageMonths(kid),age=m!=null?m/12:(o.ageY!=null?o.ageY:5),r=pick({ageY:age,skills:o.skills,temper:o.temper});
+    var m=ageMonths(kid),age=m!=null?m/12:(o.ageY!=null?o.ageY:5),r=pick({ageY:age,skills:o.skills,temper:o.temper,budget:o.budget,playWith:o.playWith});
     var who=kid.g==='b'?T('your boy','น้องผู้ชาย'):kid.g==='g'?T('your girl','น้องผู้หญิง'):T('your child','น้อง');
     var yr=new Date().getFullYear(),ys=[];for(var y=yr;y>=yr-18;y--)ys.push(y);
     var card=function(x,lab){var p=x.p,f=x.f,nm=th&&p.name_th?p.name_th:p.name,img=p.img?(/^(data:|https?:)/.test(p.img)?p.img:HUB+p.img):'',u=HUB+'#p='+encodeURIComponent(p.sku),free=p.sale==='free',inc=inCart(p.sku);
@@ -156,7 +158,7 @@ function mount(el,o){
         '<button type="button" class="tskr-add'+(inc?' in':'')+'" data-add="'+esc(p.sku)+'">'+(inc?T('✓ In cart','✓ ในตะกร้า'):T('Add to cart','ใส่ตะกร้า'))+'</button><a class="tskr-buy" data-buy="'+esc(p.sku)+'" href="'+HUB+'#cart" target="_blank" rel="noopener">'+T('Order now','สั่งเลย')+'</a>')+'</div></div></div>'};
     var n=getCart().length;
     box.innerHTML='<h4>🎁 '+T('Toys and Worksheets picked for ','ของเล่นและ Worksheet ที่เหมาะกับ')+who+(m!=null?T(', age ',' วัย ')+ageText(m,th):'')+'</h4>'+
-     (r.focus.length?'<p class="tskr-f">🎯 '+T('From the result, build up: ','จากผลทดสอบ ควรเสริม: ')+r.focus.map(function(k){return '<b>'+SKN[k][th?1:0]+'</b>'}).join(T(' and ',' และ '))+'</p>':'')+'<p class="tskr-s">'+(o.temper&&!o.skills?T('Picked by age and how your child likes to play.','เลือกจากวัยและสไตล์การเล่นของน้อง'):T('Picked by age, with more weight on the skills that need support.','เลือกจากวัย และเน้นทักษะที่ควรเสริม'))+'</p>'+
+     (r.focus.length?'<p class="tskr-f">🎯 '+(o.fromIntake?T('You told us you want to build: ','จากที่บอกมา อยากเสริม: '):T('From the result, build up: ','จากผลทดสอบ ควรเสริม: '))+r.focus.map(function(k){return '<b>'+SKN[k][th?1:0]+'</b>'}).join(T(' and ',' และ '))+'</p>':'')+'<p class="tskr-s">'+(o.temper&&!o.skills?T('Picked by age and how your child likes to play.','เลือกจากวัยและสไตล์การเล่นของน้อง'):T('Picked by age, with more weight on the skills that need support.','เลือกจากวัย และเน้นทักษะที่ควรเสริม'))+'</p>'+
      (o.editable!==false?'<div class="tskr-kid"><span>'+T('Born','เกิดเดือน')+'</span><select data-k="bm"><option value="">'+T('Month','เดือน')+'</option>'+MON.map(function(x,i){return '<option value="'+i+'"'+(String(kid.bm)===String(i)?' selected':'')+'>'+x[th?1:0]+'</option>'}).join('')+'</select>'+
       '<select data-k="by"><option value="">'+T('Year','ปี')+'</option>'+ys.map(function(y){return '<option value="'+y+'"'+(+kid.by===y?' selected':'')+'>'+(th?y+543:y)+'</option>'}).join('')+'</select>'+
       (TSK_RECS.GENDER?'<span class="tskr-g" role="group" aria-label="'+T('Gender (optional)','เพศ (ไม่บังคับ)')+'">'+[['b','Boy','ชาย'],['g','Girl','หญิง'],['','Prefer not to say','ไม่ระบุ']].map(function(g){return '<button type="button" data-g="'+g[0]+'" aria-pressed="'+((kid.g||'')===g[0])+'">'+g[th?2:1]+'</button>'}).join('')+'</span>':'')+
