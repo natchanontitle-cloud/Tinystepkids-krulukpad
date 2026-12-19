@@ -10,7 +10,7 @@ var TEST='https://natchanontitle-cloud.github.io/Tinysteptest/';
 var INNR='https://natchanontitle-cloud.github.io/MBTI-TT/';
 var ADMIN_H=1064678636; /* same admin login as the worksheet app */
 var KEY='tsk-products-v1', CFGKEY='tsk-shop-v1', CART='tsk-cart-v1', MINE='tsk-myorders-v1';
-var SHOP=Object.assign({order:'https://m.me/tinystepkidsbykrulukpad',api:'',pay:'',line:'',ai:''},window.TSK_SHOP||{});
+var SHOP=Object.assign({order:'https://m.me/tinystepkidsbykrulukpad',api:'',pay:'',line:'',ai:'',aiProv:'',aiModel:''},window.TSK_SHOP||{});
 var SK=['FM','EF','LG','LN','CR','SE'];
 var SKN={FM:['Fine motor','กล้ามเนื้อมือ'],EF:['Focus & planning','สมาธิและการวางแผน'],LG:['Logic & math','ตรรกะและคณิต'],LN:['Language','ภาษา'],CR:['Creativity','ความคิดสร้างสรรค์'],SE:['Social & emotional','อารมณ์และสังคม']};
 var TYPES={book:['Books','หนังสือ','📘','#eaf4ff'],boardgame:['Board games','บอร์ดเกม','🎲','#fff4e6'],ziplock:['Play kits','ชุดเกมเล่นมือ','🧩','#eafbf3'],worksheet:['Worksheets','Worksheet','✏️','#f5f0ff']};
@@ -57,6 +57,25 @@ function saleOf(p){return SALE[p.sale]?p.sale:'ship'}
 function saveEdits(){store(KEY,edits)}
 function setField(sku,k,v){(edits.over[sku]=edits.over[sku]||{})[k]=v;saveEdits()}
 function sorted(p){return (p.skills||[]).length||(p.tags||[]).length}
+/* AI for Tiny Smart: provider + model go to llm-gateway with each chat; keys stay in Script Properties */
+var AIPROV=[['','Default (set in Apps Script)','ตามที่ตั้งใน Apps Script'],['gemini','Google Gemini','Google Gemini'],['anthropic','Anthropic Claude','Anthropic Claude'],['openai','OpenAI GPT','OpenAI GPT'],['grok','xAI Grok','xAI Grok'],['compat','Other (OpenAI-compatible)','อื่นๆ (แบบ OpenAI)']];
+function aiPick(){var p=$('#boprov')?$('#boprov').value:'',m=$('#bomodel')?$('#bomodel').value.trim():'';return {p:p,m:/^[\w.\-:\/]{2,80}$/.test(m)?m:''}}
+function aiLink(){var u=$('#boaiurl')?$('#boaiurl').value.trim():'';return u||SHOP.ai||api()}
+function aiCall(u,body){return fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(function(r){return r.json()})}
+function aiTest(){var u=aiLink(),out=$('#boaires'),k=aiPick(),t0=Date.now();if(!out)return;
+  if(!u){out.textContent=L('Put the AI chat link above first.','ใส่ลิงก์ AI แชทด้านบนก่อนค่ะ');return}
+  out.textContent=L('Checking which AIs have a key…','กำลังเช็กว่ามีคีย์ AI เจ้าไหนบ้าง…');
+  aiCall(u,{action:'chat',info:true}).then(function(i){
+    if(!i||!i.ok){out.textContent=L('The script did not answer: ','สคริปต์ตอบกลับไม่ได้: ')+((i&&i.error)||'?')+(i&&i.error==='off'?L(' (set AI_PUBLIC = on)',' (ใส่ AI_PUBLIC = on ใน Script Properties)'):L(' · paste the latest llm-gateway.gs and deploy a new version',' · วาง llm-gateway.gs ฉบับล่าสุดแล้ว Deploy เวอร์ชันใหม่'));return}
+    var dl=$('#bomodels');if(dl)dl.innerHTML=i.providers.map(function(p){return '<option value="'+esc(p.model)+'">'+esc(p.id)+'</option>'}).join('');
+    var have=i.providers.map(function(p){return p.id+(p.model?' ('+p.model+')':'')}).join(', ')||L('none','ยังไม่มี');
+    out.innerHTML=esc(L('Keys found: ','มีคีย์: ')+have+L(' · default: ',' · ค่าตั้งต้น: ')+i.chosen)+'<br>'+esc(L('Asking a test question…','กำลังลองถามจริง…'));
+    return aiCall(u,{action:'chat',site:'shop',lang:th()?'th':'en',need:'',provider:k.p,model:k.m,known:{age:4},msgs:[{r:'u',t:L('Test: one short tip to play with a 4-year-old.','ทดสอบ: ขอเคล็ดลับเล่นกับลูก 4 ขวบ 1 ประโยค')}],cands:[]}).then(function(j){
+      var sec=((Date.now()-t0)/1000).toFixed(1);
+      if(!j||j.error){out.innerHTML=esc(L('Keys found: ','มีคีย์: ')+have)+'<br>❌ '+esc(String((j&&j.error)||'?').slice(0,160))+(j&&j.tried?'<br><small>'+esc(j.tried.join(' · '))+'</small>':'');return}
+      out.innerHTML=esc(L('Keys found: ','มีคีย์: ')+have)+'<br>✅ '+esc(L('Answered by ','ตอบโดย ')+j.provider+(j.model?' · '+j.model:'')+' · '+sec+L(' s',' วินาที')+(j.fallback?L(' (the chosen AI was busy, so another one answered)',' (เจ้าที่เลือกไม่ว่าง เลยใช้เจ้าอื่นแทน)'):''))+'<br>“'+esc(j.reply)+'”'})
+  }).catch(function(){out.textContent=L('Could not reach the script. Check the link.','ติดต่อสคริปต์ไม่ได้ ตรวจลิงก์อีกครั้งค่ะ')})}
+document.addEventListener('click',function(e){if(e.target&&e.target.id==='boaitest')aiTest()});
 function post(body){var u=api();if(!u)return Promise.reject(new Error('noapi'));
   return fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(function(r){return r.json()})}
 
@@ -434,8 +453,14 @@ function drawShopCfg(){
    '<div class="bo-bar"><input id="boapi" style="flex:1;min-width:240px" placeholder="https://script.google.com/macros/s/…/exec" value="'+esc(SHOP.api||api())+'"></div>'+
    '<p class="bo-help">'+T('Same web app link as the worksheet app. Paste the latest Apps Script from the worksheet app settings and deploy a new version, so the Sheet can take orders.','ใช้ลิงก์เดียวกับแอป Worksheet ให้คัดลอกโค้ด Apps Script ฉบับล่าสุดจากหน้าตั้งค่าแอป Worksheet ไปวางแทนของเดิมแล้วกด Deploy เวอร์ชันใหม่ ชีตจึงจะรับคำสั่งซื้อได้')+' <a href="'+APP+'#adm=settings">'+T('Open worksheet settings','เปิดตั้งค่าแอป Worksheet')+'</a></p>'+
    '<h3 class="bo-h">'+T('AI chat link (Tiny Smart)','ลิงก์ AI แชท (Tiny Smart)')+'</h3>'+
-   '<div class="bo-bar"><input id="boai" style="flex:1;min-width:240px" placeholder="https://script.google.com/macros/s/…/exec" value="'+esc(SHOP.ai||'')+'"></div>'+
+   '<div class="bo-bar"><input id="boaiurl" style="flex:1;min-width:240px" placeholder="https://script.google.com/macros/s/…/exec" value="'+esc(SHOP.ai||'')+'"></div>'+
    '<p class="bo-help">'+T('Web app link of the Apps Script that has the AI key (llm-gateway). Leave empty to use the orders link above.','ลิงก์ web app ของ Apps Script ที่ใส่คีย์ AI ไว้ (llm-gateway) ถ้าว่างจะใช้ลิงก์ชีตด้านบนแทน')+'</p>'+
+   '<h3 class="bo-h">'+T('Which AI answers in Tiny Smart','เลือก AI ที่ตอบใน Tiny Smart')+'</h3>'+
+   '<div class="bo-bar"><select id="boprov" style="min-width:170px">'+AIPROV.map(function(a){return '<option value="'+a[0]+'"'+((SHOP.aiProv||'')===a[0]?' selected':'')+'>'+esc(L(a[1],a[2]))+'</option>'}).join('')+'</select>'+
+   '<input id="bomodel" list="bomodels" style="flex:1;min-width:180px" placeholder="'+L('Model name (empty = the one set in Apps Script)','ชื่อรุ่น (ว่าง = ใช้รุ่นที่ตั้งใน Apps Script)')+'" value="'+esc(SHOP.aiModel||'')+'"><datalist id="bomodels"></datalist>'+
+   '<button class="bo-btn" id="boaitest" type="button">'+T('Test','ทดสอบ')+'</button></div>'+
+   '<div id="boaires" class="bo-help"></div>'+
+   '<p class="bo-help">'+T('Only AIs whose key is in the Apps Script Script Properties can answer (GEMINI_KEY, ANTHROPIC_KEY, OPENAI_KEY, XAI_KEY). If the chosen one is busy, the script tries the others that have a key. Press Test, then Save.','ใช้ได้เฉพาะเจ้าที่ใส่คีย์ไว้ใน Script Properties ของ Apps Script (GEMINI_KEY, ANTHROPIC_KEY, OPENAI_KEY, XAI_KEY) ถ้าเจ้าที่เลือกคนใช้เยอะ สคริปต์จะลองเจ้าอื่นที่มีคีย์ให้ กดทดสอบก่อน แล้วกดบันทึก')+'</p>'+
    '<h3 class="bo-h">'+T('Payment details shown at checkout','ข้อมูลการชำระเงินที่ลูกค้าเห็นตอนสั่งซื้อ')+'</h3>'+
    '<textarea id="bopay" rows="3" style="width:100%;border:2px solid #e8f4fd;border-radius:12px;padding:10px;font:700 14px var(--f)" placeholder="'+L('e.g. bank, account name, account number or PromptPay','เช่น ธนาคาร ชื่อบัญชี เลขบัญชี หรือพร้อมเพย์')+'">'+esc(SHOP.pay)+'</textarea>'+
    '<h3 class="bo-h">'+T('Chat link','ลิงก์แชท')+'</h3>'+
@@ -463,7 +488,7 @@ function importCsv(text){
 function exportFile(){
   var keep=['sku','name','type','name_th','desc','sale','price','age_min','age_max','skills','tags','img','samples','file','hide','review','rinfo','rnote','pend','ok'];
   var lines=all().map(function(p){var o={};keep.forEach(function(k){var v=p[k];if(v===''||v==null||(Array.isArray(v)&&!v.length)||v===false)return;if(k==='sale'&&v==='ship')return;if(k==='file'&&saleOf(p)!=='free')return;o[k]=v});return '  '+JSON.stringify(o)});
-  var cfg={order:SHOP.order};if(SHOP.api)cfg.api=SHOP.api;if(SHOP.pay)cfg.pay=SHOP.pay;if(SHOP.line)cfg.line=SHOP.line;if(SHOP.ai)cfg.ai=SHOP.ai;if(staffList().length)cfg.staff=staffList();
+  var cfg={order:SHOP.order};if(SHOP.api)cfg.api=SHOP.api;if(SHOP.pay)cfg.pay=SHOP.pay;if(SHOP.line)cfg.line=SHOP.line;if(SHOP.ai)cfg.ai=SHOP.ai;if(SHOP.aiProv)cfg.aiProv=SHOP.aiProv;if(SHOP.aiModel)cfg.aiModel=SHOP.aiModel;if(staffList().length)cfg.staff=staffList();
   var txt='/* Tiny Steps Kids product catalog. Published from the back office '+new Date().toISOString().slice(0,10)+'. */\nwindow.TSK_SHOP='+JSON.stringify(cfg)+';\nwindow.TSK_PRODUCTS=[\n'+lines.join(',\n')+'\n];\n';
   var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/javascript'}));a.download='products.js';document.body.appendChild(a);a.click();a.remove();
   toast(L('products.js downloaded. Send it to Claude to publish.','ดาวน์โหลด products.js แล้ว ส่งไฟล์นี้ให้ Claude เพื่อขึ้นเว็บได้เลย'))}
@@ -492,7 +517,7 @@ document.addEventListener('click',function(e){
   if(e.target.id==='boadd'){var sku=prompt(L('New SKU','รหัสสินค้า (SKU) ใหม่'));if(!sku)return;sku=sku.trim();if(bySku(sku)){toast(L('SKU already exists','มีรหัสนี้แล้ว'));return}
     edits.added.push({sku:sku,name:sku,type:bo.type==='all'?'worksheet':bo.type,review:'wait',rinfo:{by:SS.get('tsk-staff')||'Admin',at:new Date().toISOString()}});saveEdits();bo.q=sku;drawProducts();toast(L('Added. Fill in the details and sample pictures, then the teacher checks it in Check before sale.','เพิ่มแล้ว กรอกรายละเอียดและใส่รูปตัวอย่าง แล้วให้ครูตรวจในแท็บ ตรวจก่อนขาย'));return}
   if(e.target.closest('[data-reset]')){if(confirm(L('Undo every product edit on this device?','ล้างการแก้ไขสินค้าทั้งหมดในเครื่องนี้?'))){edits={over:{},added:[]};saveEdits();drawProducts()}return}
-  if(e.target.id==='bosavecfg'){SHOP.order=$('#boorder').value.trim()||SHOP.order;SHOP.api=$('#boapi').value.trim();SHOP.pay=$('#bopay').value.trim();var ai=$('#boai').value.trim();SHOP.ai=/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(ai)?ai:'';var ln=$('#boline').value.trim();if(ln&&ln[0]!=='@')ln='@'+ln;SHOP.line=/^@[\w.\-]{2,40}$/.test(ln)?ln:'';window.TSK_SHOP=Object.assign(window.TSK_SHOP||{},{line:SHOP.line,ai:SHOP.ai});store(CFGKEY,{order:SHOP.order,api:SHOP.api,pay:SHOP.pay,line:SHOP.line,ai:SHOP.ai,staff:staffList()});toast(L('Saved','บันทึกแล้ว'))}
+  if(e.target.id==='bosavecfg'){SHOP.order=$('#boorder').value.trim()||SHOP.order;SHOP.api=$('#boapi').value.trim();SHOP.pay=$('#bopay').value.trim();var ai=$('#boaiurl').value.trim();SHOP.ai=/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(ai)?ai:'';SHOP.aiProv=aiPick().p;SHOP.aiModel=aiPick().m;var ln=$('#boline').value.trim();if(ln&&ln[0]!=='@')ln='@'+ln;SHOP.line=/^@[\w.\-]{2,40}$/.test(ln)?ln:'';window.TSK_SHOP=Object.assign(window.TSK_SHOP||{},{line:SHOP.line,ai:SHOP.ai,aiProv:SHOP.aiProv,aiModel:SHOP.aiModel});store(CFGKEY,{order:SHOP.order,api:SHOP.api,pay:SHOP.pay,line:SHOP.line,ai:SHOP.ai,aiProv:SHOP.aiProv,aiModel:SHOP.aiModel,staff:staffList()});toast(L('Saved','บันทึกแล้ว'))}
 });
 document.addEventListener('change',function(e){var x=e.target;if(!x.closest||!x.closest('#bo'))return;
   if(x.dataset&&x.dataset.file!==undefined){var sku=x.dataset.file,url=x.value.trim();if(!akey()){toast(L('Open the Orders tab with the admin key first.','เปิดแท็บคำสั่งซื้อด้วย ADMIN_KEY ก่อน'));return}
