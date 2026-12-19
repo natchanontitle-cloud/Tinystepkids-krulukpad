@@ -1,6 +1,6 @@
 # ข้อตกลงกลาง Tiny Step Kids (CONTRACT.md)
 
-เวอร์ชัน 1.8 · 19 ธ.ค. 2026
+เวอร์ชัน 1.9 · 19 ธ.ค. 2026
 ที่เก็บ: ไฟล์ `CONTRACT.md` ที่โฟลเดอร์บนสุดของ repo `natchanontitle-cloud/Tinystepkids-krulukpad`
 
 ไฟล์นี้เป็นตัวจริงเพียงชุดเดียว ทุกโปรเจกต์ต้องทำตามไฟล์นี้ ได้แก่ เว็บหลัก แบบประเมิน INNR16 และแอปใบงานกับของเล่น
@@ -84,6 +84,20 @@ TSK1.<ช่วงอายุ>.<act>-<ada>-<emo>-<sen>-<soc>-<per>
 - รหัสลูก: `<รหัสสมาชิก>-C<ลำดับ>` เช่น `TSK-000123-C1`
 - ลายน้ำบนใบงานใช้รหัสสมาชิก ไม่ใช้ชื่อ
 
+### 3.4 รหัสคุยต่อในแชท TSKC1 (Tiny Smart ใน LINE และ Messenger)
+
+`TSKC1.<ที่มา>.<อายุ>.<เพศ>.<ทักษะ 6 ค่า>.<นิสัย 6 ค่า>` เช่น `TSKC1.t.m54.b.40-25-70-x-60-80.x`
+
+- ที่มา: `t` แบบประเมิน, `i` INNR16, `s` เว็บหลัก
+- อายุ: `m` ตามด้วยจำนวนเดือน (เช่น `m54` = 4 ปีครึ่ง) หรือ `x` ถ้าไม่รู้
+- เพศ: `b` `g` หรือ `x` ใช้เลือกคำเรียกเท่านั้น
+- ทักษะ: FM-EF-LG-LN-CR-SE ค่า 0–100 ช่องที่ไม่มีใส่ `x` ทั้งชุดไม่มีใส่ `x`
+- นิสัย (INNR16 โหมดลูก): act-ada-emo-sen-soc-per ค่า 0–100 หรือ `x`
+- ไม่มีชื่อเด็ก ไม่มีผลคัดกรอง (หัวข้อ 6) สร้างโดย `ai.js` (`TSK_AI.handoff.code()`) ปุ่ม LINE / Messenger ใต้ผลและในแชทเว็บ
+- LINE: `https://line.me/R/oaMessage/<LINE OA ID>/?<ข้อความ>` (ตั้ง LINE OA ID ในหลังบ้าน > ตั้งค่าร้าน แล้วส่งขึ้นเว็บ ถ้ายังไม่ตั้ง ปุ่มจะคัดลอกข้อความแล้วเปิดลิงก์เพิ่มเพื่อนเดิม)
+- Messenger: `https://m.me/<เพจ>?ref=<TSKC1>&text=<ข้อความ>`
+- บอท: Cloudflare Worker `bot/worker.js` ตรวจลายเซ็น LINE / Meta แล้วส่ง `{action:'bot'}` ไป Apps Script (`bot/tiny-smart-bot.gs`) ซึ่งโหลด `products.js` `recs.js` `ai.js` ของเว็บหลักมารันสมองเดียวกับแชทเว็บ (`TSK_AI.core`) ไอดีผู้ใช้ถูกแฮชก่อนถึง Apps Script สถานะแชทเก็บใน Cache 6 ชั่วโมงเท่านั้น ไม่ลงชีต
+
 ## 4. การส่งต่อผลระหว่างหน้า
 
 มี 3 ทาง ทุกหน้าต้องรองรับครบ
@@ -136,7 +150,7 @@ TSK1.<ช่วงอายุ>.<act>-<ada>-<emo>-<sen>-<soc>-<per>
 
 - เก็บข้อมูลเด็กให้น้อยที่สุด: ชื่อเล่น เดือนปีเกิด และวันที่ผู้ปกครองยินยอม ผู้ปกครองต้องลบข้อมูลได้
 - **ห้ามส่งออกจากหน้าแบบประเมินเด็ดขาด:** ผลคัดกรอง ADHD, ออทิสติก, Attachment, สุขภาพใจพ่อแม่ (PHQ-9/GAD-7 รวมถึงข้อเรื่องทำร้ายตัวเอง) และการทำงานของครอบครัว ผลเหล่านี้ห้ามอยู่ในรหัส ใน `tsk-hub` ในชีต หรือในลิงก์
-- สิ่งที่ส่งออกได้มีแค่รหัส TSKD1 และ TSK1
+- สิ่งที่ส่งออกได้มีแค่รหัส TSKD1, TSK1 และ TSKC1 (ซึ่งมีแค่คะแนนทักษะ นิสัย และอายุ)
 - ถ้าผลน่าห่วง ให้พาผู้ปกครองไปปรึกษาทีม (LINE หรือ Messenger) ไม่ใช่พาไปหน้าร้านค้า
 - ของขวัญหรือของเล่นที่แนะนำต้องมีข้อความกำกับว่า "ไม่ใช่การวินิจฉัยหรือการรักษา"
 - เด็กจะไม่ได้รับไทป์ INNR16 ในงานของเด็กให้ใช้สัตว์ Tiny Step Kids เท่านั้น
@@ -161,6 +175,7 @@ TSK1.<ช่วงอายุ>.<act>-<ada>-<emo>-<sen>-<soc>-<per>
 | 1.5 | 2026-12-13 | เพิ่ม Coding & Thinking Lab (`/Tinystep-toy/#lab`) และแท็บ lab_progress ในชีต |
 | 1.6 | 2026-12-14 | เว็บหลักเป็นศูนย์กลาง: ร้านค้า `#shop` จาก `products.js` (102 SKU) และหลังบ้าน `#admin` ที่ลิงก์ไปแอปใบงานด้วย `#adm=` ตะกร้า สั่งซื้อพร้อมที่อยู่และสลิป แท็บชีต `shop_orders` และ `shop_files` วิธีขาย ship/online/free |
 | 1.7 | 2026-12-19 | แชท "ครูลูกปัท AI" (`ai.js` ในเว็บหลัก) ฝังในทุกเว็บที่โหลด `recs.js` อ่านผลที่หน้าแสดงอยู่ แล้วแนะนำสินค้าในร้าน LLM ผ่าน Apps Script action `chat` (ไม่มีรหัสในหน้าเว็บ) ไม่มีก็ใช้โหมดกฎ |
+| 1.9 | 2026-12-19 | Tiny Smart คุยต่อใน LINE OA และ Messenger: รหัส `TSKC1` (หัวข้อ 3.4) ปุ่มใต้ผล บอท `bot/` (Worker + Apps Script action `bot`) ใช้สมองเดียวกับแชทเว็บ คำว่า "คุยกับครู" ให้บอทเงียบ 12 ชั่วโมงให้ครูตอบเอง |
 | 1.8 | 2026-12-19 | ผู้ปกครองขอ Worksheet เฉพาะลูกได้อย่างเดียว (สร้างเองไม่ได้): แชทส่งรหัส `TSKW1.<อายุ>.<ทักษะ>.<ธีม>.<id>` เข้าแท็บ `ws_requests` (action `wsreq`) แอดมินเปิด ตรวจตัวอย่าง อนุมัติในโรงผลิต (`wsreqs`, `setwsreq` ต้องมี ADMIN_KEY) |
 
 ---
@@ -187,6 +202,7 @@ This file is the single source of truth shared by four projects: the main websit
 - **AI helper (v1.7).** `ai.js` (repo root) is the shared "ครูลูกปัท AI" chat. `recs.js` loads it on every page that loads recs.js (shop, Tinysteptest, MBTI-TT); a page can skip it with `window.TSK_AI_OFF=true`. It reads only what the page passed to `TSK_RECS.mount` (skill scores, INNR16 temperament, age) plus `tsk-kid`; screening results never reach it. Code asks for age and goal first, `TSK_RECS.pick` makes the candidate list, and the LLM may only choose from that list. LLM calls go to the shop Apps Script as `{action:'chat',...}` (Script Properties `AI_PUBLIC=on`, `CHAT_PROVIDER`, `CHAT_DAILY_LIMIT`); without it the chat runs on rules. Cards link to `HUB#p=SKU` and write `tsk-cart-v1`.
 - **Tiny Smart (v1.8).** The parent chat in `ai.js` is called **Tiny Smart**. It also answers course questions from the `COURSES` table in `ai.js`: consultation 1.5 h 2,000 baht; group course 15 sessions 16,500 baht (max 3 children); one-to-one course 15 sessions 22,500 baht. Booking goes to Messenger (`TSK_SHOP.order`). Course answers always come from the table, never from the LLM; the LLM also receives `courses` so it never invents a price. Change prices in `ai.js` and here together.
 - **Tiny Smart extras (v1.8).** Recommendations never come back empty (`recs.js` widens the age window, ages above 18 are read as months). Worries such as light or sound sensitivity, late talking or trouble with numbers get a gentle note (see a doctor, low-glare play), never a diagnosis. Parents can type their INNR16 types (e.g. "พ่อ ESTJ แม่ INFP") to get rules-based tips for talking with their child (parent type × child temperament) and with each other (parent × parent). The back office `#admin` Workspace has an AI box: Find opens Tiny Smart, Make opens `Tinystep-toy/#adm=create&ai=<text>` where the admin agent starts with that text.
+- **Chat handoff (v1.9).** Under every result (and in the web chat) parents can tap LINE or Messenger to carry on with Tiny Smart there. The message carries `TSKC1.<t|i|s>.<m<months>|x>.<b|g|x>.<FM..SE 0-100|x>.<act..per 0-100|x>` (no name, no screening). LINE uses `line.me/R/oaMessage/<TSK_SHOP.line>/?text`, Messenger `m.me/<page>?ref=<code>&text=`. `bot/worker.js` (Cloudflare Worker) verifies `x-line-signature` / `x-hub-signature-256`, hashes the user id, and posts `{action:'bot',key:BOT_KEY,ch,uid,text,ref}` to the shop Apps Script. `bot/tiny-smart-bot.gs` loads this repo's `products.js`, `recs.js` and `ai.js` and runs `TSK_AI.core` headless (`window.TSK_AI_HEADLESS`), so web, LINE and Messenger share one brain; the LLM step is the same `chat_`. State lives in CacheService for 6 h only. "คุยกับครู" mutes the bot for 12 h so staff answer by hand; "Tiny Smart" wakes it.
 - **Worksheet requests (v1.8).** Parents can only request a custom Worksheet; they can never create one. The chat builds `TSKW1.<age>.<skills FM-EF…|ALL>.<theme>.<id>` (no child name) and posts `{action:'wsreq',code,site,note}` (public, daily limit, phone/email stripped) to Sheet tab `ws_requests` (status pending), or hands the code over in Messenger when there is no Apps Script. The admin agent in the Tinystep-toy studio lists the queue (`wsreqs`, ADMIN_KEY), previews the AI draft, and approves or rejects (`setwsreq`). Approval puts the code in the studio's customer box; the admin makes the set and delivers it.
 
 ---

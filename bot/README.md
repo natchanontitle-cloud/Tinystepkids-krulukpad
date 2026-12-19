@@ -1,0 +1,69 @@
+# Tiny Smart ใน LINE และ Messenger
+
+ผู้ปกครองทำแบบประเมินหรือ INNR16 เสร็จ แล้วกดปุ่ม **LINE** หรือ **Messenger** ใต้ผล (หรือในแชท Tiny Smart บนเว็บ)
+ข้อความที่ส่งเข้าแชทจะมีรหัส `TSKC1…` (อายุ คะแนนทักษะ นิสัยการเล่น ไม่มีชื่อเด็ก ไม่มีผลคัดกรอง)
+บอทอ่านรหัส แล้วคุยต่อเหมือนแชทบนเว็บ: เลือกของเล่น 3 ชิ้นตามผล ถามต่อ (อายุ อยากฝึกด้านไหน แบบหนังสือ/บอร์ดเกม)
+ตอบเรื่องคอร์สและราคา ขอ Worksheet เฉพาะลูก และแนะนำวิธีคุยกับลูกตาม type พ่อแม่
+
+```
+หน้าผล ──ปุ่ม LINE / Messenger──▶ แชทของร้าน ──webhook──▶ Cloudflare Worker (worker.js)
+                                                        ตรวจลายเซ็น LINE / Meta, แฮชไอดีผู้ใช้
+                                                              │ {action:'bot'}
+                                                              ▼
+                                         Apps Script ของร้าน (tiny-smart-bot.gs + llm-gateway.gs)
+                                         โหลด products.js + recs.js + ai.js จากเว็บหลัก = สมองเดียวกับแชทเว็บ
+                                         LLM (ถ้าเปิด AI_PUBLIC) เลือกได้เฉพาะสินค้าที่โค้ดคัดมา
+```
+
+- ทำไมต้องมี Worker: LINE และ Meta เซ็นทุก webhook ไว้ใน header แต่ Apps Script อ่าน header ไม่ได้ จึงตรวจไม่ได้ว่าเป็น LINE/Meta จริง Worker ฟรีพอ (วันละ 100,000 ครั้ง)
+- ตอบกลับด้วย reply message ของ LINE ไม่นับโควตาข้อความรายเดือน
+- ผู้ปกครองพิมพ์ **"คุยกับครู"** บอทจะเงียบ 12 ชั่วโมงให้ทีมตอบเอง พิมพ์ **"Tiny Smart"** เมื่ออยากให้บอทกลับมา
+- สถานะแชทอยู่ใน Cache ของ Apps Script 6 ชั่วโมงแล้วหายไป ไม่ลงชีต (ยกเว้นคำขอ Worksheet ที่ลงแท็บ `ws_requests` เหมือนเดิม)
+
+## ขั้นที่ 1 · Apps Script (ทำครั้งเดียว ประมาณ 10 นาที)
+
+1. เปิด Apps Script ของร้าน (ตัวเดียวกับที่ใช้รับออเดอร์) ต้องมี `llm-gateway.gs` อยู่แล้ว
+2. เพิ่มไฟล์ใหม่ชื่อ `tiny-smart-bot` วางโค้ดจาก `bot/tiny-smart-bot.gs`
+3. ใน `doPost(e)` ใต้บรรทัด `action === 'chat'` เพิ่ม
+   `if (b.action === 'bot') return out_(bot_(b));`
+4. Project Settings > Script Properties เพิ่ม `BOT_KEY` = ข้อความสุ่มยาวๆ (อย่างน้อย 32 ตัว ห้ามซ้ำกับ ADMIN_KEY / AGENT_KEY)
+   ถ้าอยากให้ AI ช่วยเขียนคำตอบ ต้องมี `AI_PUBLIC=on`, `CHAT_PROVIDER` และคีย์ LLM ตามที่ `llm-gateway.gs` บอก ไม่มีก็ตอบด้วยโหมดกฎ
+5. Deploy > Manage deployments > แก้ไข > Version: New version > Deploy (ลิงก์ /exec เดิม)
+
+## ขั้นที่ 2 · Cloudflare Worker (ฟรี)
+
+1. สมัคร https://dash.cloudflare.com > Workers & Pages > Create > Worker > ตั้งชื่อเช่น `tiny-smart` > Deploy
+2. Edit code > ลบโค้ดเดิม วางโค้ดจาก `bot/worker.js` > Deploy
+3. Settings > Variables and Secrets > Add (เลือก Secret ทุกตัว)
+   - `GAS_URL` ลิงก์ /exec ของ Apps Script
+   - `BOT_KEY` ค่าเดียวกับใน Script Properties
+4. จดลิงก์ Worker เช่น `https://tiny-smart.<ชื่อ>.workers.dev`
+
+## ขั้นที่ 3 · LINE OA
+
+1. LINE Official Account Manager > ตั้งค่า > Messaging API > เปิดใช้ (ระบบจะสร้าง channel ใน LINE Developers ให้)
+2. LINE Developers > channel ของร้าน
+   - Basic settings > **Channel secret** ใส่ใน Worker เป็น `LINE_SECRET`
+   - Messaging API > **Channel access token (long-lived)** กด Issue แล้วใส่เป็น `LINE_TOKEN`
+   - Webhook URL = `<ลิงก์ Worker>/line` > Verify > เปิด **Use webhook**
+3. OA Manager > การตอบกลับ (Response settings): เปิด **Webhook** และเปิด **แชท** ไว้ด้วย (ทีมยังตอบเองได้) ปิด **ข้อความตอบกลับอัตโนมัติ** ไม่งั้นจะตอบซ้ำสองข้อความ
+4. ดู **LINE OA ID** (ขึ้นต้น @ ใต้ชื่อบัญชี) ไปใส่ที่เว็บหลัก `#admin` > ตั้งค่าร้าน > LINE OA ID > บันทึก > ส่งขึ้นเว็บ แล้ว commit `products.js`
+   ถ้ายังไม่ใส่ ปุ่ม LINE จะคัดลอกข้อความให้ แล้วเปิดลิงก์เพิ่มเพื่อนเดิม ผู้ปกครองต้องวางข้อความเอง
+
+## ขั้นที่ 4 · Facebook Messenger
+
+1. https://developers.facebook.com > My Apps > Create app > ใช้กรณี "Engage with customers on Messenger" (ประเภท Business)
+2. Messenger > Settings (หรือ Messenger API Settings)
+   - เชื่อมเพจ Tiny Step Kids > Generate token ใส่ใน Worker เป็น `FB_PAGE_TOKEN`
+   - Webhooks: Callback URL = `<ลิงก์ Worker>/fb`, Verify token = ข้อความที่ตั้งเอง (ใส่ใน Worker เป็น `FB_VERIFY` ก่อนกด Verify)
+   - Subscribe เพจกับฟิลด์ `messages`, `messaging_postbacks`, `messaging_referrals`
+3. App settings > Basic > **App secret** ใส่ใน Worker เป็น `FB_APP_SECRET`
+4. ทดสอบด้วยบัญชีที่เป็นแอดมินเพจก่อน ตอนแอปยังอยู่โหมด Development คนทั่วไปที่ไม่มีบทบาทในแอปหรือเพจจะยังไม่ได้รับคำตอบ
+   ถ้าเปิดแอปเป็น Live แล้วลูกค้ายังไม่ได้คำตอบ ให้ขอ Advanced Access ของ `pages_messaging` ใน App Review
+5. ลิงก์ Messenger ใช้ `TSK_SHOP.order` (ค่าเริ่ม `m.me/tinystepkidsbykrulukpad`)
+
+## ทดสอบ
+
+- เปิด `<ลิงก์ Worker>` ในเบราว์เซอร์ ต้องเห็น "Tiny Smart bridge is running"
+- ทำแบบประเมินจนถึงหน้าผล > กด LINE > ส่งข้อความ > บอทควรตอบ "ได้รับผลของน้องแล้วค่ะ" พร้อมการ์ดสินค้า 3 ชิ้น และปุ่มตอบเร็ว
+- ถ้าเงียบ: Cloudflare > Worker > Logs (เปิด real-time) ดูว่า `bad signature` (secret ผิด), `gas said …` (Apps Script ยังไม่ deploy เวอร์ชันใหม่ หรือ BOT_KEY ไม่ตรง)
