@@ -25,7 +25,8 @@ var site=window.TSK_AI_SITE||(/tinysteptest/i.test(host)?'test':/mbti-tt/i.test(
 var onShop=site==='shop'&&!!document.getElementById('shop');
 
 function ls(k){try{return localStorage.getItem(k)}catch(e){return null}}
-function lang(){if(ctx&&ctx.lang)return ctx.lang;var l=ls('tsk-lang');try{l=JSON.parse(l)}catch(e){}
+var typed=null;/* the language the parent types in wins, so Thai questions get Thai answers on an English page */
+function lang(){if(typed)return typed;if(ctx&&ctx.lang)return ctx.lang;var l=ls('tsk-lang');try{l=JSON.parse(l)}catch(e){}
   if(l==='en'||l==='th')return l;return (document.documentElement.lang||'th').slice(0,2)==='en'?'en':'th'}
 function th(){return lang()!=='en'}
 function T(en,t){return th()?t:en}
@@ -338,7 +339,59 @@ function summaryReply(){var sk=ctx&&ctx.skills,tp=ctx&&ctx.temper,L=[];
     else L.push('🎈 '+T('Play style (INNR16): balanced, enjoys many kinds of play.','สไตล์การเล่นจาก INNR16: สมดุล เล่นได้หลายแบบ'))}
   L.push('\n'+T('This is a guide from the test, not a diagnosis. If something worries you, please see a paediatrician.','ผลนี้เป็นแนวทางจากแบบทดสอบ ไม่ใช่การวินิจฉัย ถ้ากังวลเรื่องไหน ปรึกษากุมารแพทย์ได้นะคะ'));
   return {reply:L.join('\n'),chips:[pickWord()].concat(DONE()).slice(0,6)}}
+/* ---------- everyday questions answered without the AI (rules mode is what most visitors get) ---------- */
+var TEST_URL='https://natchanontitle-cloud.github.io/Tinysteptest/';
+function chatLinks(msg){return [{t:'💚 LINE',u:'https://line.me/ti/p/gGR4BdBC1w'},{t:'💙 Messenger',u:orderLink(msg||T('Hello, I have a question','สวัสดีค่ะ มีเรื่องอยากสอบถามค่ะ'))}]}
+/* Thai / English words parents use for products, mapped to words in product names */
+var PWORD=[[/แทนแกรม|tangram/i,/tangram/i],[/ซูโดกุ|sudoku/i,/sudoku/i],[/เขาวงกต|maze/i,/maze/i],[/นิทาน|story/i,/story/i],[/ระบายสี|colou?ring|painting/i,/colou?r|paint/i],
+  [/ตัดแปะ|ตัด ?ติด|cut/i,/cut/i],[/จิ๊กซอ|จิกซอ|jigsaw|puzzle/i,/jigsaw/i],[/อังกฤษ|english|vocab|คำศัพท์/i,/english|vocab|alphabet/i],[/ไม้ไอติม|popsicle/i,/popsicle/i],
+  [/บอร์ดเกม|board ?game/i,/boardgame|cardgame|game$/i],[/การ์ด|card/i,/card/i],[/ตาชั่ง|น้ำหนัก|weight/i,/weight/i],[/ลากเส้น|tracing/i,/tracing/i],[/โค้ด|coding/i,/coding/i],
+  [/นาฬิกา|clock/i,/clock/i],[/เงิน|money/i,/money/i],[/เศษส่วน|fraction/i,/fraction/i],[/ตรรกะ|logic/i,/logic/i],[/การฟัง|ฟัง|listening/i,/การฟัง|listen/i],[/รูปทรง|shape/i,/shape/i],[/จับคู่|matching/i,/match/i]];
+function findProducts(q){var ps=(window.TSK_PRODUCTS||[]).filter(function(p){return p&&!p.hide}),lq=q.toLowerCase(),hit=[];
+  ps.forEach(function(p){var n=(p.name||'').toLowerCase(),nt=(p.name_th||'').toLowerCase(),sk=p.sku.toLowerCase(),ok=false;
+    if(sk.length>=3&&new RegExp('(^|[^a-z0-9])'+sk.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^a-z0-9])').test(lq))ok=true;
+    if(!ok&&n.length>=5&&lq.indexOf(n)>=0)ok=true;if(!ok&&nt.length>=3&&lq.indexOf(nt)>=0)ok=true;
+    if(!ok)PWORD.forEach(function(w){if(w[0].test(q)&&w[1].test(p.name+' '+(p.name_th||'')))ok=true});
+    if(ok)hit.push(p)});
+  return hit}
+function asCards(list){var age=slots.age!=null?slots.age:5;var all={};try{R.pick({ageY:age}).all.forEach(function(x){all[x.p.sku]=x})}catch(e){}
+  return list.map(function(p){return all[p.sku]||{p:p,f:R.guess(p.sku),why:[]}})}
+var FAQ=[
+ [/^(สวัสดี|หวัดดี|ดีจ้า|ดีค่ะ|ดีครับ|hello|hi|hey)(\s.{0,12})?$/i,function(){var g=greetText();return {reply:g.reply,chips:g.chips}}],
+ [/^(ขอบคุณ|ขอบใจ|thank|thx|ok|โอเค|ได้เลย)/i,function(){return {reply:T('You\'re welcome! Anything else about your child, toys or Worksheets, just ask.','ยินดีค่ะ 😊 มีเรื่องอื่นเกี่ยวกับน้อง ของเล่น หรือ Worksheet ถามต่อได้เลยนะคะ'),chips:DONE()}}],
+ [/ทำอะไรได้|ช่วยอะไรได้|ใช้ยังไง|what can you do|how do(es)? (this|you) work|^help$/i,function(){return {reply:T('I can:\n• summarise your child\'s test result\n• pick toys, books and Worksheets by age and skills, ranked 1-2-3\n• answer how to order, pay and get delivery\n• tell you about courses with Kru Lukpad\n• give tips for talking with your child by INNR16 type\n• pass a custom Worksheet request to the teacher',
+   'Tiny Smart ช่วยได้แบบนี้ค่ะ\n• สรุปผลประเมินของน้องเป็นภาษาง่ายๆ\n• เลือกของเล่น หนังสือ Worksheet ตามวัยและทักษะ เรียงอันดับ 1-2-3\n• ตอบวิธีสั่งซื้อ ชำระเงิน และจัดส่ง\n• บอกคอร์สเรียนกับครูลูกปัทและราคา\n• แนะนำวิธีคุยกับลูกตาม type INNR16 ของพ่อแม่\n• ส่งคำขอ Worksheet เฉพาะลูกให้ครู'),chips:START()}}],
+ [/ครูลูกปัท|tiny ?steps? ?kids|ร้าน(นี้)?(คือ|ขาย|ทำ)|เป็นใคร|who are you|about (you|the shop)/i,function(){return {reply:T('Tiny Step Kids by Kru Lukpad helps children grow through play: toys, books and Worksheets matched to each child\'s development, plus courses with the teacher. Our checks follow CDC milestones (2-6 years) and SDQ (7-15 years). I\'m Tiny Smart, the shop\'s helper.',
+   'Tiny Step Kids by ครูลูกปัท ช่วยให้เด็กพัฒนาผ่านการเล่นค่ะ มีของเล่น หนังสือ และ Worksheet ที่เลือกให้ตรงกับพัฒนาการของเด็กแต่ละคน และมีคอร์สเรียนกับครู แบบประเมินอ้างอิง CDC Milestones (2–6 ปี) และ SDQ (7–15 ปี) ส่วน Tiny Smart คือผู้ช่วยของร้านค่ะ'),
+   links:[{t:T('Free development check','ทำแบบประเมินฟรี'),u:TEST_URL}],chips:START()}}],
+ [/สั่ง(ซื้อ|ของ)?.{0,6}(ยังไง|อย่างไร|ที่ไหน|ได้ไหม|ได้มั้ย)|วิธีสั่ง|ซื้อ(ยังไง|ที่ไหน|ได้ที่)|how (do i |to |can i )?(order|buy)/i,function(){return {reply:T('How to order:\n1. Tap "Add to cart" on the products you like\n2. Open the cart, fill in name, phone and address\n3. Pay and attach the slip, then send\nWe check the payment and ship. Online Worksheets open in "My orders" after the check. You can also order in chat.',
+   'วิธีสั่งซื้อค่ะ\n1. กด "ใส่ตะกร้า" ที่สินค้าที่ชอบ\n2. เปิดตะกร้า กรอกชื่อ เบอร์โทร และที่อยู่\n3. ชำระเงิน แนบสลิป แล้วกดส่ง\nทีมตรวจยอดแล้วจัดส่งให้ ส่วน Worksheet แบบออนไลน์ จะเปิดพิมพ์ได้ใน "คำสั่งซื้อของฉัน" หลังตรวจยอดค่ะ หรือจะสั่งทางแชทก็ได้นะคะ'),
+   links:[{t:T('Go to the shop','ไปที่ร้าน'),u:R.HUB+'#shop'}].concat(chatLinks(T('I would like to order','สนใจสั่งซื้อค่ะ'))),chips:DONE()}}],
+ [/จ่าย|โอน|ชำระ|พร้อมเพย์|promptpay|เก็บเงินปลายทาง|ปลายทาง|\bpay|payment|transfer/i,function(){var pay=window.TSK_SHOP&&TSK_SHOP.pay;return {reply:(pay?T('How to pay:\n','วิธีชำระเงินค่ะ\n')+pay:T('Payment details appear in the cart when you order, or the teacher sends them in chat.','รายละเอียดการชำระเงินจะขึ้นในตะกร้าตอนสั่งซื้อ หรือครูจะส่งให้ทางแชทค่ะ'))+T('\nAfter paying, attach the slip in the cart so we can check it quickly.','\nโอนแล้วแนบสลิปในตะกร้า ทีมจะตรวจให้เร็วขึ้นค่ะ'),links:chatLinks(T('Asking about payment','สอบถามเรื่องการชำระเงินค่ะ')),chips:DONE()}}],
+ [/ค่าส่ง|จัดส่ง|ส่ง(ของ|สินค้า)?(กี่วัน|ยังไง|ฟรี|ทาง|ถึง)|กี่วัน(ถึง|ได้)|เลขพัสดุ|tracking|shipping|delivery|deliver/i,function(){return {reply:T('Physical items are posted after we check your payment; the tracking number appears in "My orders". Online Worksheets need no shipping: print them from "My orders". For delivery cost and time to your area, ask the teacher in chat.',
+   'สินค้าที่เป็นของจริง ทีมจะจัดส่งหลังตรวจยอดเงิน และใส่เลขพัสดุไว้ใน "คำสั่งซื้อของฉัน" ค่ะ ส่วน Worksheet ออนไลน์ไม่ต้องรอส่ง พิมพ์ได้เองจาก "คำสั่งซื้อของฉัน" ค่าส่งและระยะเวลาไปถึงบ้าน สอบถามครูทางแชทได้เลยค่ะ'),links:chatLinks(T('Asking about delivery','สอบถามเรื่องการจัดส่งค่ะ')),chips:DONE()}}],
+ [/ติดต่อ|เบอร์โทร|ไลน์|line ?id|เพจ|facebook|เฟส|contact|ทักครู|คุยกับครู|คุยกับคน|แอดมิน|admin/i,function(){return {reply:T('You can reach Kru Lukpad\'s team here:','ติดต่อทีมครูลูกปัทได้ทางนี้เลยค่ะ'),links:chatLinks(),chips:DONE()}}],
+ [/(FM|EF|LG|LN|CR|SE)\b|ทักษะ.{0,10}(อะไร|หมายถึง|มีกี่|ด้านไหน)|6 ?ด้าน|six skills/i,function(){return {reply:T('We look at 6 skills:\n• FM fine motor (hands, pencil, scissors)\n• EF focus and planning\n• LG logic and math\n• LN language\n• CR creativity\n• SE feelings and getting along',
+   'ร้านดู 6 ทักษะค่ะ\n• FM กล้ามเนื้อมือ (จับดินสอ ใช้กรรไกร)\n• EF สมาธิและการวางแผน\n• LG ตรรกะและคณิต\n• LN ภาษา\n• CR ความคิดสร้างสรรค์\n• SE อารมณ์และการเข้าสังคม'),chips:START()}}],
+ [/worksheet.{0,12}(คือ|อะไร|ยังไง|พิมพ์|ปริ้น|print)|(พิมพ์|ปริ้น).{0,8}(worksheet|แบบฝึก)|what (is|are) (a )?worksheet/i,function(){return {reply:T('Worksheets are printable activity sets made for each age and skill. Physical sets are posted to you; online sets open in "My orders" after payment and you print them at home. The teacher can also make a set just for your child.',
+   'Worksheet คือชุดกิจกรรมสำหรับพิมพ์ ทำตามวัยและทักษะค่ะ แบบส่งของจะจัดส่งให้ถึงบ้าน แบบออนไลน์จะเปิดพิมพ์ได้ใน "คำสั่งซื้อของฉัน" หลังชำระเงิน และครูทำชุดเฉพาะของน้องได้ด้วยค่ะ'),chips:DONE()}}],
+ [/^(แบบประเมิน|แบบทดสอบ|ทำแบบ|ประเมินพัฒนาการ|ทดสอบ|assessment|test)|ทำแบบ(ประเมิน|ทดสอบ)|แบบประเมิน.{0,8}(ที่ไหน|ยังไง|ฟรี)/i,function(){return {reply:T('The development check is free and takes about 10 minutes. INNR16 child mode shows how your child likes to play. After either one I can explain the result and pick toys.',
+   'แบบประเมินพัฒนาการฟรี ใช้เวลาประมาณ 10 นาทีค่ะ ส่วน INNR16 โหมดลูก จะบอกสไตล์การเล่นของน้อง ทำเสร็จแล้ว Tiny Smart สรุปผลและเลือกของเล่นให้ได้เลยค่ะ'),links:[{t:T('Free development check','ทำแบบประเมินฟรี'),u:TEST_URL},{t:'INNR16',u:INNR_URL}],chips:DONE()}}]
+];
+function faq(q){for(var i=0;i<FAQ.length;i++)if(FAQ[i][0].test(q))return FAQ[i][1](q);
+  /* a product they named: show it with price */
+  if(!/อายุ|ขวบ|ปี|เดือน|อยากฝึก|อยากให้/.test(q)){var hit=findProducts(q);
+    if(hit.length&&hit.length<=12){var cs=asCards(hit.slice(0,4)),priced=hit.filter(function(p){return p.price}).length;
+      return {reply:T('Yes, we have '+hit.length+' item'+(hit.length>1?'s':'')+' like that. '+(priced?'Prices are on the cards.':'Prices are not online yet: tap to ask the teacher.'),'มีค่ะ ร้านมี '+hit.length+' ชิ้นที่ตรงกัน '+(priced?'ราคาอยู่บนการ์ดเลยค่ะ':'ราคายังไม่ได้ลงเว็บ กดถามครูทางแชทได้เลยค่ะ'))+T(' Tell me your child\'s age and I will say which fits best.',' บอกอายุน้องมาได้ เดี๋ยวช่วยดูว่าชิ้นไหนเหมาะที่สุดค่ะ'),
+        cards:cs,links:priced?null:chatLinks(T('Asking the price of ','ขอสอบถามราคา ')+hit.slice(0,4).map(function(p){return p.name}).join(', ')),chips:DONE()}}}
+  return null}
+/* the message gave nothing the chat can use: say what Tiny Smart can do instead of asking the age again */
+var KNOWN=/เลือก|ตามผล|หนังสือ|บอร์ดเกม|worksheet|ชุดกิจกรรม|ของเล่น|ของขวัญ|รอบด้าน|แบบไหนก็ได้|ไม่แน่ใจ|เพิ่มข้อมูล|ถามเรื่องใหม่|pick|book|board|toy|gift|any kind|not sure/i;
+function notUnderstood(q){var ai=engine()==='llm';
+  return {reply:T('Sorry, I can\'t answer that one'+(ai?'':' yet')+'. Here is what I can help with, or ask the teacher in chat:','ขอโทษค่ะ เรื่องนี้ Tiny Smart ยังตอบไม่ได้ ลองเลือกเรื่องที่ช่วยได้ด้านล่าง หรือถามครูทางแชทได้เลยค่ะ'),
+    links:chatLinks(q),chips:[T('What can you do?','Tiny Smart ช่วยอะไรได้บ้าง')].concat(START()).slice(0,6)}}
 function turn(q){
+  if(/[\u0E00-\u0E7F]/.test(q))typed='th';else if(/\s/.test(q)&&/^[a-z ,.?!']{6,}$/i.test(q))typed='en';
   if(URGENT.test(q))return {reply:T('This sounds urgent. If your child is in danger call 1669 now. For mental-health support in Thailand call 1323 (24 hours). Please also see a doctor.','เรื่องนี้สำคัญมากค่ะ ถ้าน้องอยู่ในอันตรายโทร 1669 ทันที ถ้าต้องการคนรับฟังเรื่องสุขภาพจิตโทร 1323 ได้ตลอด 24 ชั่วโมง และควรพาน้องไปพบแพทย์นะคะ'),chips:DONE(),urgent:true};
   if(SUM_Q.test(q)&&!/worksheet/i.test(q)){fromCtx();var sr=summaryReply();return {reply:sr.reply,links:sr.links,chips:sr.chips}}
   if(COURSE_Q.test(q)||/คอร์สเรียนและราคา|Courses & prices/.test(q)){var cr=courseReply(q);return {reply:cr.reply,links:cr.links,chips:DONE()}}
@@ -346,7 +399,10 @@ function turn(q){
     if(!slots.ptypes||!slots.ptypes.length)return {reply:T('Happy to help. Which INNR16 type are you (and your partner)? Type e.g. "dad ESTJ, mum INFP".','ได้เลยค่ะ ครูจะแนะนำวิธีคุยกับลูก และวิธีคุยกันระหว่างพ่อกับแม่ ตาม type INNR16 ของแต่ละคน พิมพ์ได้เลย เช่น "พ่อ ESTJ แม่ INFP"'),
       links:[{t:T('Don\'t know yet? Take INNR16','ยังไม่รู้ type ไปทำ INNR16'),u:INNR_URL}],chips:[]};
     var tr=talkReply();slots.talk=false;slots.ptypes=null;return {reply:tr,chips:DONE()}}
+  var fq=faq(q);if(fq)return fq;
+  var before=JSON.stringify(slots);
   if(readSlots(q)==='reset')return {reply:T('Sure. Tell me about your child, or tap below.','ได้เลยค่ะ เล่าเรื่องลูกมาได้เลย หรือเลือกด้านล่างค่ะ'),chips:START()};
+  if(engine()!=='llm'&&JSON.stringify(slots)===before&&!slots.lastQ&&!KNOWN.test(q)&&!/^\d{1,2}$/.test(q))return notUnderstood(q);
   var need=missing();
   if(slots.ws&&!need)return {ws:true};
   /* the shop's admin picks the products (TSK_SHOP.picks !== 'ai'): ask two more things, then send a report to the admin */
@@ -414,7 +470,7 @@ function send(q){q=String(q||'').trim().slice(0,400);if(!q||busy)return;
   var r=turn(q);
   if(r.ws){busy=true;var wq=add('b',T('Sending your request…','กำลังส่งคำขอ…'));hist.pop();
     sendRequest().then(function(s){wq.remove();var d=wsDone(s);add('b',d.reply,null,linksHtml(d.links));chips(d.chips);busy=false});return}
-  if(!r.rule){add('b',r.reply,null,linksHtml(r.links));chips(r.chips||[]);return}
+  if(!r.rule){add('b',r.reply,r.cards||null,linksHtml(r.links));chips(r.chips||[]);return}
   if(r.report){busy=true;var wr=add('b','');hist.pop();var sp=steps(wr,r);
     sp.next(engine()==='llm'?T('Asking the AI to choose and explain…','ให้ AI ช่วยเลือกและเขียนเหตุผล…'):T('Choosing with the shop\'s rules…','เลือกตามกฎของร้าน…'));
     askLLM('',r.cands).then(function(j){return finish(r,j)},function(){return finish(r,null)}).then(function(f){var rd=reportData(f,'web');lastReport=rd;
