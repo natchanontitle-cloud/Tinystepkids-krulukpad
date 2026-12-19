@@ -1,6 +1,6 @@
 # ข้อตกลงกลาง Tiny Step Kids (CONTRACT.md)
 
-เวอร์ชัน 1.9 · 19 ธ.ค. 2026
+เวอร์ชัน 1.10 · 19 ธ.ค. 2026
 ที่เก็บ: ไฟล์ `CONTRACT.md` ที่โฟลเดอร์บนสุดของ repo `natchanontitle-cloud/Tinystepkids-krulukpad`
 
 ไฟล์นี้เป็นตัวจริงเพียงชุดเดียว ทุกโปรเจกต์ต้องทำตามไฟล์นี้ ได้แก่ เว็บหลัก แบบประเมิน INNR16 และแอปใบงานกับของเล่น
@@ -33,6 +33,8 @@
 - ตะกร้าและการสั่งซื้ออยู่ในเว็บหลัก ลูกค้ากรอกชื่อ เบอร์โทร ที่อยู่ (เมื่อมีของต้องส่ง) แนบสลิปได้ และต้องติ๊กยินยอม คำสั่งซื้อส่งไปที่ Apps Script ตัวเดิม (`TSK_SHOP.api`) action `order` แล้วบันทึกในแท็บ `shop_orders` (order_id, date, status, name, phone, contact, address, items JSON, total, note, slip, tracking, updated) สถานะคือ `new` รอตรวจโอน → `paid` → `shipped` หรือ `done` หรือ `cancel`
 - ลูกค้าเช็กสถานะด้วย action `myorder` (เลขคำสั่งซื้อ + เลขท้ายเบอร์ 4 ตัว) เห็นลิงก์ไฟล์ออนไลน์เมื่อสถานะเป็น paid ขึ้นไป แอดมินใช้ action `orders` `setorder` `setfile` ซึ่งต้องมี `ADMIN_KEY`
 - แก้สินค้าในหลังบ้านจะเก็บไว้ในเครื่องนั้นก่อน (localStorage `tsk-products-v1`) แล้วกด "ส่งขึ้นเว็บ" เพื่อได้ไฟล์ `products.js` ใหม่ไปแทนของเดิมใน repo
+- ตรวจก่อนขาย (ตั้งแต่ v1.10): สินค้าใหม่ทุกชิ้น (Worksheet หรือของเล่น) มีช่อง `review` = `wait` (รอครูตรวจ) หรือ `fix` (ส่งกลับแก้ พร้อม `rnote`) และจะไม่ขึ้นร้านค้า หน้าแนะนำสินค้า หรือตะกร้า จนกว่า Admin (ครู) จะติ๊กเช็กลิสต์ครบและกดอนุมัติในแท็บ "ตรวจก่อนขาย" ของหลังบ้าน (`#admin=review`) ทีมงานส่งตรวจได้แต่อนุมัติไม่ได้ ช่อง `samples` เป็นรูปตัวอย่างหน้าแบบฝึกหัด (สูงสุด 6 รูป) ลูกค้าเห็นในหน้ารายละเอียดสินค้า ช่อง `pend` คือรูปตัวอย่างชุดใหม่ของสินค้าที่ขายอยู่แล้ว รออนุมัติก่อนแทนรูปเดิม `rinfo` {by,at,set} คือใครส่งตรวจ `ok` {by,at,note} คือบันทึกการอนุมัติ
+- โรงผลิต Worksheet มีปุ่ม "📸 ส่งรูปตัวอย่างให้ครูตรวจ" ถ่ายรูปหน้าแรกของแต่ละเกม (3–4 รูป กว้าง 640px) แล้ววางใน localStorage `tsk-review-v1` [{sku,name,type,samples,by,at,set}] หลังบ้านของเว็บหลักจะรับเข้าคิวตรวจเองตอนเปิด (ต้องอยู่โดเมนเดียวกัน)
 - แถบบนของเว็บหลักมีปุ่ม "เข้าสู่ระบบ" ลิงก์ไป `<แอปใบงาน>#login` และปุ่ม "สมัครสมาชิก" ลิงก์ไป `<แอปใบงาน>#signup`
 - หน้าแรกของแอปใบงานเป็นหน้าเว็บที่ดูได้โดยไม่ต้องสมัคร มีเกมฝึกทักษะ ชุดตัวอย่าง ของเล่น และสิ่งที่สมาชิกได้ ปุ่ม "ดูชุดใบงานทั้งหมด" เข้าดูแบบผู้เยี่ยมชมได้
 - ต้องสมัครเฉพาะตอนซื้อชุด เพิ่มโปรไฟล์ลูก หรือพิมพ์ใบงาน กล่องล็อกอินเป็นหน้าต่างลอย ถ้าเปิดด้วย `#login` หรือ `#signup` หน้าต่างนี้จะเปิดขึ้นเลย
@@ -179,6 +181,7 @@ TSK1.<ช่วงอายุ>.<act>-<ada>-<emo>-<sen>-<soc>-<per>
 | 1.7 | 2026-12-19 | แชท "ครูลูกปัท AI" (`ai.js` ในเว็บหลัก) ฝังในทุกเว็บที่โหลด `recs.js` อ่านผลที่หน้าแสดงอยู่ แล้วแนะนำสินค้าในร้าน LLM ผ่าน Apps Script action `chat` (ไม่มีรหัสในหน้าเว็บ) ไม่มีก็ใช้โหมดกฎ |
 | 1.9 | 2026-12-19 | Tiny Smart คุยต่อใน LINE OA และ Messenger: รหัส `TSKC1` (หัวข้อ 3.4) ปุ่มใต้ผล บอท `bot/` (Worker + Apps Script action `bot`) ใช้สมองเดียวกับแชทเว็บ คำว่า "คุยกับครู" ให้บอทเงียบ 12 ชั่วโมงให้ครูตอบเอง แอดมินเลือกของจากรายงาน AI (แท็บ `ai_reports`) แล้วส่งเข้าแชท |
 | 1.8 | 2026-12-19 | ผู้ปกครองขอ Worksheet เฉพาะลูกได้อย่างเดียว (สร้างเองไม่ได้): แชทส่งรหัส `TSKW1.<อายุ>.<ทักษะ>.<ธีม>.<id>` เข้าแท็บ `ws_requests` (action `wsreq`) แอดมินเปิด ตรวจตัวอย่าง อนุมัติในโรงผลิต (`wsreqs`, `setwsreq` ต้องมี ADMIN_KEY) |
+| 1.10 | 2026-12-19 | ตรวจก่อนขาย: สินค้าใหม่มีรูปตัวอย่าง (`samples`) และต้องผ่าน Admin (ครู) ในแท็บ `#admin=review` ก่อนขึ้นร้าน ช่อง `review` `rnote` `pend` `rinfo` `ok` และคิว localStorage `tsk-review-v1` จากโรงผลิต |
 
 ---
 
@@ -191,6 +194,7 @@ This file is the single source of truth shared by four projects: the main websit
   - `TSKD1.<src>.<FM-EF-LG-LN-CR-SE>`: skills, 0–100, `x` = not measured. Sources are dspm, asq3, muef, brief2 and sdq, with the mapping table in 3.1.
   - `TSK1.<band a–f>.<act-ada-emo-sen-soc-per>`: temperament, 0–100. It adjusts toy weights and set size only. Never use it as the skill radar.
 - **Hub (v1.6).** The main site is the one place customers use: quick-start tiles, a shop at `#shop` read from `products.js` (repo root, 102 SKUs from PRODUCT SKU.xlsx), and a staff back office at `#admin` with the same admin login. It hands worksheet work to `<app>#adm=<create|library|members|settings|lab>` and shares the sessionStorage key `tsk-admin`. Product edits stay on the admin device (`tsk-products-v1`) until exported as a new `products.js`. Each product has `sale`: ship (default), online (unlocked after admin confirms payment; file links live only in Sheet tab `shop_files`) or free. Checkout posts action `order` to the same Apps Script, tab `shop_orders`, statuses new → paid → shipped/done/cancel; customers check with `myorder` (order id + last 4 phone digits); `orders`, `setorder`, `setfile` need `ADMIN_KEY`.
+- **Check before sale (v1.10).** Every new product (Worksheet or toy) carries `review` = `wait` or `fix` (with `rnote`) and stays out of the shop, recommendations and cart until Admin (the teacher, owner login only) ticks the checklist and approves in back-office tab `#admin=review`. `samples` = up to 6 sample page pictures, shown to customers in the product popup; `pend` = new samples for a live product awaiting approval; `rinfo` {by,at,set} who submitted; `ok` {by,at,note} approval record. The Worksheet studio button "Send sample pictures for teacher check" captures the first page of each game (640px) into localStorage `tsk-review-v1` [{sku,name,type,samples,by,at,set}], which the back office picks up (same origin).
 - **Entry.** The hub website is the first page. Its header has Log in and Sign up buttons that open `<app>#login` and `<app>#signup`. Guests can browse the app's landing page and sets. An account is needed only to buy, add a child profile, or print.
 - **Hand-off.** There are three paths:
   - Copy and paste the code.
