@@ -241,3 +241,29 @@ button [data-lang],label.bo-btn [data-lang]{pointer-events:none}
 .co-done a.co-go{display:block;text-align:center;text-decoration:none;margin:8px 0}
 .co-done a.co-line{background:#06C755!important}
 .co-done a.co-fb{background:#0866FF!important}
+
+/* ONE SEARCH for tests (find.js) */
+#find{background:linear-gradient(180deg,#f2fbff,#fff)}
+.fd-lead{max-width:640px;margin:8px auto 0;color:#5b6b78;font-weight:700;line-height:1.6}
+.fd-box{max-width:860px;margin:18px auto 0;background:#fff;border:2px solid #e8f4fd;border-radius:24px;padding:18px;box-shadow:0 8px 24px rgba(22,121,173,.08)}
+.fd-row{display:flex;gap:10px;flex-wrap:wrap}
+.fd-row select,.fd-row input{border:2px solid #d6ecf8;border-radius:14px;padding:12px 14px;font:700 15px var(--f);color:var(--brown);background:#fff}
+.fd-row select{flex:0 0 auto}
+.fd-row input{flex:1 1 260px;min-width:0}
+.fd-btn{border:0;border-radius:14px;padding:12px 20px;background:#1679AD;color:#fff;font:800 15px var(--f);cursor:pointer}
+.fd-btn:hover{filter:brightness(1.08)}
+.fd-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.fd-chip{border:2px solid #e8f4fd;background:#fff;color:#4A3728;border-radius:999px;padding:7px 12px;font:800 13px var(--f);cursor:pointer}
+.fd-chip.on{background:#1679AD;border-color:#1679AD;color:#fff}
+.fd-rt{font-family:var(--fd);font-weight:400;font-size:20px;margin:18px 0 10px;color:var(--brown)}
+.fd-cards{display:grid;gap:10px}
+.fd-card{display:flex;align-items:center;gap:12px;border:2px solid #e8f4fd;border-radius:18px;padding:12px 14px;text-decoration:none;color:var(--brown);background:#fbfeff;transition:border-color .2s,transform .2s}
+.fd-card:hover{border-color:#5BC8E8;transform:translateY(-2px)}
+.fd-n{width:26px;height:26px;border-radius:50%;background:#AEE6F5;color:#1679AD;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.fd-ic{font-size:26px;flex-shrink:0}
+.fd-b{flex:1;min-width:0}.fd-b b{display:block;font-size:15.5px}.fd-b small{display:block;color:#6b7b88;font-weight:700;font-size:12.5px;margin-top:2px}
+.fd-b em{display:block;font-style:normal;color:#1679AD;font-weight:800;font-size:12.5px;margin-top:4px}
+.fd-go{font-weight:900;color:#1679AD;white-space:nowrap}
+.fd-hint{color:#6b7b88;font-weight:700;font-size:13px;margin:12px 0 0}
+.fd-urgent{background:#fff1f2;border:2px solid #fecdd3;color:#9f1239;border-radius:14px;padding:10px 14px;font-weight:800;margin-top:14px}
+@media(max-width:520px){.fd-row select,.fd-btn{flex:1 1 100%}.fd-go{display:none}}
